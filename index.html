@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f3f5f8">
+<meta name="description" content="ไทม์ไลน์การอัปเดตความปลอดภัยและแผนพัฒนาของ LoginWatch ย้อนหลัง 2 สัปดาห์ ล่วงหน้า 50 วัน">
+<title>อัปเดตความปลอดภัย · LoginWatch</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f3f5f8;
+    --card:#ffffff;
+    --ink:#0f172a;
+    --ink-2:#334155;
+    --body:#475569;
+    --muted:#64748b;
+    --muted-2:#94a3b8;
+    --line:#e2e8f0;
+    --line-soft:#eef2f6;
+    --green:#22c55e;
+    --green-ink:#052e16;
+    --green-soft:#dcfce7;
+    --green-deep:#166534;
+    --done:#cbd5e1;
+    --done-ink:#334155;
+    --done-line:#d7dde5;
+    --shadow:0 28px 70px -38px rgba(15,23,42,.35);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Sarabun','Noto Sans Thai','Leelawadee UI','Segoe UI',Tahoma,sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    color:var(--body);
+    background:
+      radial-gradient(900px 460px at 88% -8%, rgba(34,197,94,.09), transparent 60%),
+      radial-gradient(800px 420px at 4% 0%, rgba(79,140,255,.08), transparent 55%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  a{color:inherit}
+  svg.icon{
+    width:18px;height:18px;flex:none;display:block;
+    fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  }
+  :focus-visible{outline:3px solid rgba(79,140,255,.55);outline-offset:3px;border-radius:8px}
+
+  /* ---------- header ---------- */
+  .site-header{
+    max-width:980px;margin:0 auto;padding:26px 24px 0;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+  .brand-mark{
+    width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,#4f8cff,#22d3ee);
+    box-shadow:0 10px 24px -12px rgba(79,140,255,.85);
+  }
+  .brand-mark .icon{width:24px;height:24px;stroke-width:1.9}
+  .brand-text{display:flex;flex-direction:column;line-height:1.2}
+  .brand-text strong{font-size:1.02rem;color:var(--ink);font-weight:800}
+  .brand-text small{font-size:.68rem;color:var(--muted);margin-top:3px}
+  .back-link{
+    display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;
+    border:1px solid #dbe2ec;background:rgba(255,255,255,.75);color:#334155;
+    font-size:.82rem;font-weight:600;text-decoration:none;transition:.16s;white-space:nowrap;
+  }
+  .back-link:hover{background:#fff;border-color:#cbd5e1;transform:translateY(-1px)}
+  .back-link .icon{width:15px;height:15px}
+
+  /* ---------- hero ---------- */
+  .page{max-width:980px;margin:0 auto;padding:0 24px 48px}
+  .hero{padding:52px 4px 30px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;padding:6px 13px;
+    border-radius:999px;background:rgba(255,255,255,.8);border:1px solid var(--line);
+    font-size:.72rem;font-weight:700;letter-spacing:.04em;color:#475569;
+  }
+  .eyebrow-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(34,197,94,.16)}
+  h1{
+    margin:0 0 14px;font-size:clamp(2rem,4.6vw,3.05rem);line-height:1.2;
+    font-weight:800;letter-spacing:-.02em;color:var(--ink);
+  }
+  h1 .accent{white-space:nowrap;background:linear-gradient(transparent 68%, #bbf7d0 68%)}
+  .lede{margin:0;max-width:660px;color:var(--muted);font-size:.98rem;line-height:1.8}
+  .lede strong{color:var(--ink-2)}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+  .fact{
+    background:rgba(255,255,255,.78);border:1px solid #e3e9f1;border-radius:16px;
+    padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0;
+  }
+  .fact-label{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);font-weight:700}
+  .fact strong{font-size:1.02rem;color:var(--ink);font-weight:700;line-height:1.45}
+  .fact-sub{font-size:.74rem;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+
+  /* ---------- timeline card ---------- */
+  .timeline-card{
+    background:var(--card);border:1px solid #e6ebf2;border-radius:26px;
+    box-shadow:var(--shadow);padding:30px 30px 18px;
+  }
+  .tl-card-head{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    padding:0 4px 24px;border-bottom:1px solid var(--line-soft);margin-bottom:28px;
+  }
+  .tl-kicker{margin:0 0 4px;font-size:.64rem;letter-spacing:.16em;color:var(--muted-2);font-weight:800}
+  .tl-card-head h2{margin:0;font-size:1.35rem;color:var(--ink);font-weight:800;letter-spacing:-.01em;line-height:1.35}
+  .tl-sub{margin:4px 0 0;font-size:.8rem;color:var(--muted)}
+  .legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:.78rem;color:#475569;font-weight:600}
+  .legend-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .legend-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none}
+  .legend-dot .icon{width:12px;height:12px;stroke-width:3}
+  .legend-dot.done{background:var(--done);color:var(--done-ink)}
+  .legend-dot.plan{background:var(--green);color:var(--green-ink)}
+
+  /* ---------- timeline ---------- */
+  .timeline{list-style:none;margin:0;padding:0}
+  .tl-item{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:24px}
+  .tl-item.done{--rail:var(--done-line)}
+  .tl-item.planned{--rail:var(--green)}
+  .tl-rail{position:relative}
+  .tl-item .tl-rail::before{
+    content:"";position:absolute;left:50%;top:15px;bottom:0;width:3px;
+    transform:translateX(-50%);border-radius:999px;background:var(--rail);
+  }
+  .tl-item:last-child .tl-rail::before{display:none}
+  .tl-node{
+    position:absolute;left:50%;top:0;transform:translateX(-50%);
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;z-index:1;
+  }
+  .tl-item.done .tl-node{background:var(--done);color:var(--done-ink)}
+  .tl-item.planned .tl-node{background:var(--green);color:var(--green-ink)}
+  .tl-node .icon{width:16px;height:16px;stroke-width:3}
+  .tl-item.planned.is-next .tl-node{animation:ring 2.4s ease-out infinite}
+  @keyframes ring{
+    0%{box-shadow:0 0 0 0 rgba(34,197,94,.42)}
+    70%{box-shadow:0 0 0 12px rgba(34,197,94,0)}
+    100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
+  }
+  .tl-body{padding:0 0 36px;min-width:0}
+  .tl-item:last-child .tl-body{padding-bottom:10px}
+  .tl-meta{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:7px}
+  .tl-date{font-weight:800;color:var(--ink);font-size:.94rem;letter-spacing:.01em}
+  .tl-dow{font-size:.78rem;color:var(--muted-2)}
+  .tl-rel{
+    font-size:.7rem;font-weight:700;color:#64748b;background:#f1f5f9;
+    border:1px solid var(--line);padding:2px 8px;border-radius:999px;
+  }
+  .planned .tl-rel{color:var(--green-deep);background:#f0fdf4;border-color:#bbf7d0}
+  .tl-status{
+    margin-left:auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+    font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;
+  }
+  .tl-status .icon{width:12px;height:12px;stroke-width:2.8}
+  .done .tl-status{background:#f1f5f9;color:#475569;border:1px solid var(--line)}
+  .planned .tl-status{background:var(--green-soft);color:var(--green-deep);border:1px solid #bbf7d0}
+  .tl-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .tl-ver{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:7px;
+    background:#eef2f7;color:var(--ink-2);
+  }
+  .tl-cat{font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+  .tl-title{margin:2px 0 8px;font-size:1.18rem;line-height:1.45;font-weight:800;color:var(--ink);letter-spacing:-.005em}
+  .done .tl-title{color:#1e293b}
+  .tl-desc{margin:0 0 12px;color:var(--body);font-size:.92rem;line-height:1.8}
+  .tl-points-title{
+    margin:0 0 6px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted-2);font-weight:800;
+  }
+  .tl-points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .tl-points li{position:relative;padding-left:18px;font-size:.87rem;color:var(--body);line-height:1.65}
+  .tl-points li::before{
+    content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;
+    border-radius:50%;background:var(--green);
+  }
+  .done .tl-points li::before{background:#cbd5e1}
+
+  /* ---------- today divider ---------- */
+  .tl-now{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:24px;min-height:64px}
+  .tl-now .tl-rail::before{
+    content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;transform:translateX(-50%);
+    border-radius:999px;background:linear-gradient(180deg,#d7dde5 0%,#cbd5e1 55%,#86efac 100%);
+  }
+  .tl-now-dot{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:12px;height:12px;border-radius:50%;background:var(--ink);
+    border:3px solid #fff;box-shadow:0 0 0 1px #cbd5e1;z-index:1;
+  }
+  .tl-now-body{display:flex;align-items:center;min-height:64px}
+  .tl-now-pill{
+    display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;
+    background:var(--ink);color:#fff;font-size:.78rem;font-weight:700;letter-spacing:.01em;
+  }
+  .tl-now-pill .icon{width:13px;height:13px;stroke-width:2.2}
+
+  .tl-note{
+    margin:6px 4px 0;padding-top:16px;border-top:1px solid var(--line-soft);
+    font-size:.72rem;color:var(--muted-2);line-height:1.75;
+  }
+  .noscript{margin:0 0 20px;padding:12px 16px;border-radius:12px;background:#fef3c7;color:#92400e;font-size:.85rem}
+  .site-footer{margin-top:26px;text-align:center;font-size:.74rem;color:var(--muted-2);line-height:1.8}
+  .site-footer a{color:#475569;text-decoration:underline;text-underline-offset:3px}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:720px){
+    .site-header{padding:20px 16px 0}
+    .page{padding:0 14px 36px}
+    .hero{padding:38px 4px 24px}
+    .facts{grid-template-columns:1fr}
+    .timeline-card{padding:22px 16px 12px;border-radius:20px}
+    .tl-card-head{padding-bottom:18px;margin-bottom:22px}
+    .tl-item,.tl-now{grid-template-columns:28px minmax(0,1fr);column-gap:14px}
+    .tl-node{width:28px;height:28px}
+    .tl-node .icon{width:15px;height:15px}
+    .tl-title{font-size:1.06rem}
+    .tl-body{padding-bottom:30px}
+    .tl-desc,.tl-points li{font-size:.88rem}
+  }
+  @media (max-width:420px){
+    .brand-text small{display:none}
+    .back-link{padding:8px 12px;font-size:.76rem}
+    .tl-status{margin-left:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+  @media print{
+    body{background:#fff}
+    .site-header,.facts,.site-footer,.back-link{display:none}
+    .timeline-card{box-shadow:none;border:0;padding:0}
+    .tl-item{break-inside:avoid}
+    .tl-item.planned.is-next .tl-node{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.1c0 4.4-3 7.7-7 9.4-4-1.7-7-5-7-9.4V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-header">
+  <a class="brand" href="app.html" aria-label="LoginWatch — กลับหน้าแอป">
+    <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span>
+    <span class="brand-text">
+      <strong>LoginWatch</strong>
+      <small>ศูนย์แจ้งเตือนการเข้าสู่ระบบ</small>
+    </span>
+  </a>
+  <a class="back-link" href="app.html">
+    <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+    กลับหน้าแอป
+  </a>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <p class="eyebrow"><span class="eyebrow-dot"></span>อัปเดตความปลอดภัย · ต่อเนื่อง</p>
+    <h1>อัปเดตความปลอดภัย<br><span class="accent">อย่างต่อเนื่อง</span></h1>
+    <p class="lede">ทุกแพทความปลอดภัย ฟีเจอร์ใหม่ และแผนพัฒนาของ <strong>LoginWatch</strong> ถูกรวบรวมไว้เป็นลำดับขั้นตอน — ดูได้ว่าอัปเดตไหนเผยแพร่แล้ว และอะไรจะมาถึงในอีกไม่กี่สัปดาห์ข้างหน้า</p>
+    <div class="facts" aria-label="สรุปช่วงเวลา">
+      <div class="fact">
+        <span class="fact-label">อัปเดตล่าสุด</span>
+        <strong id="factLatest">–</strong>
+        <span class="fact-sub" id="factLatestSub">–</span>
+      </div>
+      <div class="fact">
+        <span class="fact-label">อัปเดตถัดไป</span>
+        <strong id="factNext">–</strong>
+        <span class="fact-sub" id="factNextSub">–</span>
+      </div>
+      <div class="fact">
+        <span class="fact-label">ช่วงข้อมูล</span>
+        <strong id="factRange">–</strong>
+        <span class="fact-sub" id="factRangeSub">–</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="timeline-card" aria-labelledby="tlHeading">
+    <div class="tl-card-head">
+      <div>
+        <p class="tl-kicker">ROADMAP</p>
+        <h2 id="tlHeading">ไทม์ไลน์การอัปเดต</h2>
+        <p class="tl-sub">เรียงจากอดีตไปอนาคต · ย้อนหลัง 2 สัปดาห์ ถึงแผนล่วงหน้า 50 วัน</p>
+      </div>
+      <div class="legend" aria-label="คำอธิบายสี">
+        <span class="legend-item"><span class="legend-dot done"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>อัปเดตแล้ว</span>
+        <span class="legend-item"><span class="legend-dot plan"><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg></span>ตามแผน</span>
+      </div>
+    </div>
+    <noscript><p class="noscript">ต้องเปิดใช้งาน JavaScript เพื่อแสดงไทม์ไลน์การอัปเดต</p></noscript>
+    <ol class="timeline" id="timeline"></ol>
+    <p class="tl-note">หมายเหตุ: เนื้อหาไทม์ไลน์นี้เป็นข้อมูลจำลองสำหรับสาธิต ไม่ใช่บันทึกการอัปเดตจริงของระบบ · อ้างอิงวันที่ 23 ธ.ค. 2569 (ครอบคลุม 9 ธ.ค. 2569 – 11 ก.พ. 2570)</p>
+  </section>
+
+  <footer class="site-footer">
+    LoginWatch · อัปเดตความปลอดภัย · <a href="app.html">กลับหน้าแอป</a>
+  </footer>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* วันอ้างอิงของไทม์ไลน์: ย้อนหลัง 14 วัน และล่วงหน้า 50 วัน */
+  const TODAY = '2026-12-23';
+
+  /* แก้ไข/เพิ่มรายการอัปเดตได้ที่นี่ — วันที่รูปแบบ YYYY-MM-DD
+     รายการที่วันที่ <= TODAY จะแสดงเป็น "อัปเดตแล้ว" (สีเทา)
+     รายการที่มีวันที่มากกว่า TODAY จะแสดงเป็น "ตามแผน" (สีเขียว) */
+  const UPDATES = [
+    {
+      id: 'v1-0',
+      date: '2026-12-09',
+      version: 'v1.0',
+      category: 'เปิดตัว',
+      title: 'เปิดตัว LoginWatch — แจ้งเตือนทุกการเข้าสู่ระบบ',
+      summary: 'เปิดให้ใช้งาน LoginWatch เวอร์ชันแรกในรูปแบบไฟล์ HTML เดียว ระบบบันทึกและแสดงแจ้งเตือนการเข้าสู่ระบบแยกตามอีเมล ให้ผู้ดูแลกดยืนยันว่าเป็นเจ้าของบัญชีหรือไม่ พร้อมเก็บข้อมูลตัวอย่างไว้ในเบราว์เซอร์โดยไม่ต้องมีเซิร์ฟเวอร์หลังบ้าน',
+      points: [
+        'แดชบอร์ดภาพรวม: สถิติรายวัน แจ้งเตือนล่าสุด คิวรอตรวจสอบ และกราฟแนวโน้ม 7 วัน',
+        'แยกพาร์ทิชันตามอีเมล พร้อมประวัติ การค้นหา ตัวกรอง และการส่งออก CSV',
+        'ปุ่ม “ใช่ ฉันเอง / ไม่ใช่ฉัน” บันทึกผลและเหตุผลลงในเครื่อง',
+        'ข้อมูลตัวอย่าง 35 รายการเก็บใน localStorage และเข้าสู่ระบบเดโมด้วย admin / 1234'
+      ]
+    },
+    {
+      id: 'v1-1',
+      date: '2026-12-14',
+      version: 'v1.1',
+      category: 'ฟีเจอร์',
+      title: 'ผูกอีเมลกับแอป และแสดงโลโก้จริงบนการ์ดแจ้งเตือน',
+      summary: 'อัปเดตพาร์ทิชันอีเมลให้เลือกได้ว่าแต่ละอีเมลผูกกับแอปอะไรบ้าง ระบบจะแสดงเฉพาะแอปที่ผูกไว้ในฟอร์มสร้างแจ้งเตือน และเพิ่มตัวเลือกให้ผู้ใช้ลงทะเบียนแอปอื่นด้วยตัวเองพร้อมดึงไอคอนจากเว็บไซต์',
+      points: [
+        'เลือกแอปที่ผูกกับอีเมลได้ตั้งแต่ตอนเพิ่มอีเมล และสร้างแจ้งเตือนปลอมได้เฉพาะแอปของอีเมลนั้น',
+        'แสดงโลโก้จริงของ Gmail, Facebook, Instagram, LINE, X, TikTok, GitHub, Netflix, Shopee, Zoom, Microsoft และ Canva',
+        'เพิ่มแอปเองได้จากชื่อแอปและเว็บไซต์ ระบบจะดึง favicon มาให้ หรือใช้ตัวอักษรย่อเมื่อโหลดไม่ได้',
+        'ตัวกรองประวัติและสรุปรายแอปอัปเดตตามแอปที่ผู้ใช้เพิ่มเองอัตโนมัติ'
+      ]
+    },
+    {
+      id: 'v1-2',
+      date: '2026-12-20',
+      version: 'v1.2',
+      category: 'ความปลอดภัย',
+      title: 'อัปเดตความปลอดภัย — สร้างแพทความปลอดภัย (Security Patch)',
+      summary: 'อัปเดตความปลอดภัยประจำรอบ ครอบคลุมการตรวจสอบความถูกต้องของข้อมูลก่อนนำไปแสดงผล การป้องกันโค้ดแทรกจากช่องกรอกของผู้ใช้ และการจำกัดแหล่งที่มาของรูปภาพสำหรับแอปที่เพิ่มเอง',
+      points: [
+        'เพิ่มการ escape ข้อความทุกจุดที่ส่งเข้า innerHTML (ชื่อบัญชี อีเมล ชื่อแอป และหมายเหตุ) เพื่อป้องกัน HTML/JavaScript injection',
+        'ตรวจสอบโครงสร้าง record และ account ที่โหลดจาก localStorage ก่อนใช้งาน หากข้อมูลไม่ครบหรือผิดรูปแบบจะไม่ถูกนำไปแสดง',
+        'จำกัด URL โลโก้แอปให้ใช้ได้เฉพาะ http(s) และ data:image เท่านั้น และตรวจรูปแบบอีเมลกับโดเมนก่อนบันทึก',
+        'เพิ่มการตรวจสอบความยาวชื่อแอปและตัดอักขระควบคุมออกจากข้อความที่ผู้ใช้กรอก เพื่อให้ข้อมูลที่แสดงผลปลอดภัยขึ้น'
+      ]
+    },
+    {
+      id: 'v1-3',
+      date: '2026-12-28',
+      version: 'v1.3',
+      category: 'ฟีเจอร์',
+      title: 'สรุปรายสัปดาห์ทางอีเมล (Weekly Digest)',
+      summary: 'เพิ่มรายงานสรุปการเข้าสู่ระบบรายสัปดาห์ที่ส่งถึงผู้ดูแลทุกวันจันทร์ รวมจำนวนการยืนยัน การปฏิเสธ และรายการที่ยังค้างอยู่ในคิว พร้อมลิงก์ตรงไปยังรายการที่ต้องตรวจสอบ',
+      points: [
+        'เลือกอีเมลและเวลาที่ต้องการรับสรุปได้ในหน้าตั้งค่า',
+        'สรุปแยกตามแอป อุปกรณ์ และประเทศต้นทาง พร้อมแนวโน้มเทียบกับสัปดาห์ก่อน',
+        'ปุ่ม “ตรวจสอบรายการค้าง” ในอีเมลเปิดคิวรอตรวจสอบได้ทันที',
+        'ยกเลิกรับสรุปได้ทุกเมื่อผ่านลิงก์ในอีเมล'
+      ]
+    },
+    {
+      id: 'v1-4',
+      date: '2027-01-03',
+      version: 'v1.4',
+      category: 'ความปลอดภัย',
+      title: 'เข้าสู่ระบบด้วย Passkey และความปลอดภัยแบบไม่ใช้รหัสผ่าน',
+      summary: 'รองรับการยืนยันตัวตนด้วย Passkey (WebAuthn) สำหรับผู้ดูแลระบบ ช่วยลดความเสี่ยงจากการฟิชชิ่งและการเดารหัสผ่าน โดยยังใช้รหัสผ่านเดโมเดิมได้ระหว่างช่วงเปลี่ยนผ่าน',
+      points: [
+        'ลงทะเบียน Passkey ด้วย Windows Hello, Face ID, Touch ID หรือคีย์ความปลอดภัยแบบ USB',
+        'ใช้ Passkey เป็นการยืนยันขั้นที่สองเมื่อเข้าสู่ระบบจากอุปกรณ์ใหม่',
+        'ดูรายการอุปกรณ์ที่ผูกไว้ และเพิกถอน Passkey ได้เองจากหน้าตั้งค่า',
+        'รองรับการสำรอง Passkey ข้ามอุปกรณ์ผ่านผู้ให้บริการระบบปฏิบัติการ'
+      ]
+    },
+    {
+      id: 'v1-5',
+      date: '2027-01-10',
+      version: 'v1.5',
+      category: 'ความปลอดภัย',
+      title: 'ตรวจจับการเข้าสู่ระบบผิดปกติ (Risk-based Alerting)',
+      summary: 'เพิ่มระบบให้คะแนนความเสี่ยงให้แต่ละรายการแจ้งเตือน โดยพิจารณาจากอุปกรณ์ ประเทศต้นทาง ช่วงเวลา และความถี่ของการเข้าสู่ระบบ รายการที่มีความเสี่ยงสูงจะถูกยกขึ้นบนสุดของคิวพร้อมป้ายเตือน',
+      points: [
+        'แสดงป้าย “ความเสี่ยงสูง” เมื่อเข้าสู่ระบบจากอุปกรณ์หรือประเทศที่ไม่เคยพบ',
+        'รวมรายการที่เกี่ยวข้องกันเป็นกลุ่มเดียว ลดการแจ้งเตือนซ้ำซ้อน',
+        'ตั้งกฎเองได้ เช่น แจ้งเตือนเมื่อมีการเข้าสู่ระบบมากกว่า 5 ครั้งใน 10 นาที',
+        'เก็บเหตุผลของคะแนนความเสี่ยงไว้ให้ตรวจสอบย้อนหลังได้'
+      ]
+    },
+    {
+      id: 'v1-6',
+      date: '2027-01-17',
+      version: 'v1.6',
+      category: 'ฟีเจอร์',
+      title: 'บันทึกการตรวจสอบ (Audit Log) และการค้นหาขั้นสูง',
+      summary: 'บันทึกทุกการกระทำของผู้ดูแล เช่น ใครยืนยันหรือปฏิเสธแจ้งเตือนใด เมื่อเวลาใด เพื่อให้ตรวจสอบย้อนหลังได้ว่าอะไรเกิดขึ้นกับแต่ละบัญชี พร้อมตัวค้นหาขั้นสูงตามช่วงวันที่และผู้ดำเนินการ',
+      points: [
+        'บันทึกแบบ append-only แก้ไขย้อนหลังไม่ได้ พร้อมเลขอ้างอิงของแต่ละเหตุการณ์',
+        'ค้นหาตามช่วงวันที่ ผู้ดูแล การกระทำ อีเมล และแอป',
+        'ส่งออกบันทึกเป็น JSON หรือ CSV เพื่อเก็บเป็นหลักฐาน',
+        'แสดงไทม์ไลน์การเปลี่ยนแปลงสถานะของแจ้งเตือนแต่ละรายการ'
+      ]
+    },
+    {
+      id: 'v1-7',
+      date: '2027-01-24',
+      version: 'v1.7',
+      category: 'ฟีเจอร์',
+      title: 'แจ้งเตือนทันทีผ่าน Web Push บนเดสก์ท็อปและมือถือ',
+      summary: 'เพิ่มช่องทางแจ้งเตือนแบบเรียลไทม์ผ่าน Web Push ของเบราว์เซอร์ ทำให้ผู้ดูแลได้รับข้อความแม้ปิดแท็บ LoginWatch อยู่ และกดจากการแจ้งเตือนเพื่อเปิดรายการที่รอตรวจสอบได้ทันที',
+      points: [
+        'ขออนุญาตรับการแจ้งเตือนจากเบราว์เซอร์ และเปิด/ปิดได้รายอุปกรณ์',
+        'แจ้งเตือนเมื่อมีรายการรอตรวจสอบใหม่หรือพบรายการความเสี่ยงสูง',
+        'คลิกการแจ้งเตือนแล้วเปิดแจ้งเตือนรายการนั้นในแอปได้ทันที',
+        'เคารพการตั้งค่า “ห้ามรบกวน” ของระบบปฏิบัติการ'
+      ]
+    },
+    {
+      id: 'v1-8',
+      date: '2027-01-31',
+      version: 'v1.8',
+      category: 'ฟีเจอร์',
+      title: 'จัดการทีมและสิทธิ์ผู้ดูแล (Roles & Permissions)',
+      summary: 'รองรับผู้ดูแลหลายคนในพื้นที่ทำงานเดียวกัน พร้อมกำหนดบทบาทและขอบเขตการเข้าถึงข้อมูลแต่ละอีเมล เพื่อให้ทีมทำงานร่วมกันได้โดยไม่ต้องแชร์บัญชี admin คนเดียว',
+      points: [
+        'บทบาทผู้ดูแลระบบ (จัดการอีเมลและการตั้งค่า), นักวิเคราะห์ (ยืนยัน/ปฏิเสธ) และผู้ชม (ดูประวัติอย่างเดียว)',
+        'กำหนดได้ว่าผู้ใช้แต่ละคนดูแลอีเมลใดบ้าง',
+        'บันทึกชื่อผู้ดำเนินการในทุกการตัดสินใจและใน Audit Log',
+        'เข้าสู่ระบบด้วยบัญชีองค์กรผ่าน SSO (Google Workspace / Microsoft Entra ID)'
+      ]
+    },
+    {
+      id: 'v1-9',
+      date: '2027-02-07',
+      version: 'v1.9',
+      category: 'ความปลอดภัย',
+      title: 'กฎตอบสนองอัตโนมัติ: บล็อกไอพีเมื่อยืนยันว่า “ไม่ใช่ฉัน”',
+      summary: 'เชื่อมการตัดสินใจของผู้ดูแลเข้ากับกฎตอบสนองอัตโนมัติ เมื่อแจ้งเตือนถูกยืนยันว่าไม่ใช่เจ้าของบัญชี ระบบจะสร้างกฎชั่วคราวเพื่อบล็อกไอพีต้นทางจากการเข้าสู่ระบบครั้งถัดไป พร้อมบันทึกเหตุผลและเวลาหมดอายุของกฎ',
+      points: [
+        'หน้าจัดการกฎอัตโนมัติสำหรับดู เพิ่ม ระงับ หรือยกเลิกกฎได้เอง',
+        'ค่าเริ่มต้นบล็อก 24 ชั่วโมง ปรับได้ตั้งแต่ 1 ชั่วโมงถึง 30 วัน',
+        'มีโหมดทดลอง (dry-run) เพื่อดูกฎที่จะถูกสร้างก่อนเปิดใช้งานจริง',
+        'บันทึก Audit Log และแจ้งเตือนทุกครั้งที่กฎทำงาน'
+      ]
+    },
+    {
+      id: 'v2-0',
+      date: '2027-02-11',
+      version: 'v2.0',
+      category: 'แพลตฟอร์ม',
+      title: 'API สำหรับเชื่อมต่อระบบภายนอก และปิดรอบแผน 50 วัน',
+      summary: 'ปิดรอบแผนพัฒนาช่วง 50 วันด้วย API แบบอ่านอย่างเดียวสำหรับดึงรายการแจ้งเตือนและผลการยืนยันไปใช้ในระบบอื่น เช่น SIEM หรือระบบแจ้งเหตุขององค์กร พร้อมเอกสารประกอบสำหรับนักพัฒนา',
+      points: [
+        'REST API แบบอ่านอย่างเดียว: /alerts, /decisions และ /accounts พร้อม rate limit',
+        'สร้างและเพิกถอน API key ได้เอง กำหนดขอบเขตข้อมูลและอีเมลที่เข้าถึงได้',
+        'เอกสาร OpenAPI และตัวอย่างโค้ดสำหรับ Python และ Node.js',
+        'เริ่มรวบรวมข้อเสนอสำหรับแผนรอบถัดไปจากการใช้งานจริง'
+      ]
+    }
+  ];
+
+  const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const WEEKDAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+  function esc(value){
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  }
+  function ICON(name){
+    return '<svg class="icon" aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
+  }
+  function parseISO(value){
+    const parts = value.split('-').map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  function utcDay(value){
+    const parts = value.split('-').map(Number);
+    return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  }
+  function thaiDate(value){
+    const d = parseISO(value);
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+  }
+  function thaiWeekday(value){
+    return 'วัน' + WEEKDAYS[parseISO(value).getDay()];
+  }
+  function relativeDays(value){
+    const diff = Math.round((utcDay(value) - utcDay(TODAY)) / 86400000);
+    if (diff === 0) return 'วันนี้';
+    if (diff < 0) return 'ผ่านมา ' + Math.abs(diff) + ' วัน';
+    return 'อีก ' + diff + ' วัน';
+  }
+
+  const sorted = UPDATES.slice().sort(function(a, b){ return a.date.localeCompare(b.date); });
+  const nextItem = sorted.find(function(item){ return item.date > TODAY; }) || null;
+  const doneItems = sorted.filter(function(item){ return item.date <= TODAY; });
+  const plannedItems = sorted.filter(function(item){ return item.date > TODAY; });
+
+  function itemMarkup(item){
+    const done = item.date <= TODAY;
+    const isNext = nextItem && item.id === nextItem.id;
+    const points = item.points.map(function(point){ return '<li>' + esc(point) + '</li>'; }).join('');
+    return '<li class="tl-item ' + (done ? 'done' : 'planned') + (isNext ? ' is-next' : '') + '" id="u-' + esc(item.id) + '">' +
+      '<div class="tl-rail" aria-hidden="true"><span class="tl-node">' + ICON(done ? 'check' : 'clock') + '</span></div>' +
+      '<article class="tl-body">' +
+        '<div class="tl-meta">' +
+          '<time class="tl-date" datetime="' + esc(item.date) + '">' + esc(thaiDate(item.date)) + '</time>' +
+          '<span class="tl-dow">' + esc(thaiWeekday(item.date)) + '</span>' +
+          '<span class="tl-rel">' + esc(relativeDays(item.date)) + '</span>' +
+          '<span class="tl-status">' + ICON(done ? 'check' : 'clock') + (done ? 'อัปเดตแล้ว' : 'ตามแผน') + '</span>' +
+        '</div>' +
+        '<div class="tl-tags"><span class="tl-ver">' + esc(item.version) + '</span><span class="tl-cat">' + esc(item.category) + '</span></div>' +
+        '<h3 class="tl-title">' + esc(item.title) + '</h3>' +
+        '<p class="tl-desc">' + esc(item.summary) + '</p>' +
+        '<p class="tl-points-title">' + (done ? 'สิ่งที่เปลี่ยนแปลง' : 'รายละเอียดตามแผน') + '</p>' +
+        '<ul class="tl-points">' + points + '</ul>' +
+      '</article>' +
+    '</li>';
+  }
+
+  function todayMarkup(){
+    return '<li class="tl-now" id="today">' +
+      '<div class="tl-rail" aria-hidden="true"><span class="tl-now-dot"></span></div>' +
+      '<div class="tl-now-body"><span class="tl-now-pill">' + ICON('clock') + 'วันนี้ · ' + esc(thaiDate(TODAY)) + '</span></div>' +
+    '</li>';
+  }
+
+  let html = '';
+  let todayInserted = false;
+  sorted.forEach(function(item){
+    if (item.date > TODAY && !todayInserted) {
+      html += todayMarkup();
+      todayInserted = true;
+    }
+    html += itemMarkup(item);
+  });
+  if (!todayInserted) html += todayMarkup();
+  document.getElementById('timeline').innerHTML = html;
+
+  const latest = doneItems.length ? doneItems[doneItems.length - 1] : null;
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+
+  document.getElementById('factLatest').textContent = latest ? thaiDate(latest.date) : '–';
+  document.getElementById('factLatestSub').textContent = latest ? (latest.version + ' · ' + latest.category) : '–';
+  document.getElementById('factNext').textContent = nextItem ? thaiDate(nextItem.date) : '–';
+  document.getElementById('factNextSub').textContent = nextItem ? (nextItem.version + ' · ' + nextItem.title) : '–';
+  document.getElementById('factRange').textContent = thaiDate(first.date) + ' – ' + thaiDate(last.date);
+  document.getElementById('factRangeSub').textContent = 'ย้อนหลัง 14 วัน · ล่วงหน้า 50 วัน · ' + doneItems.length + ' เผยแพร่แล้ว / ' + plannedItems.length + ' ตามแผน';
+})();
+</script>
+</body>
+</html>
