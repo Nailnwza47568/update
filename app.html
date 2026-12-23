@@ -1,0 +1,3536 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b14">
+<title>LoginWatch · แจ้งเตือนการเข้าสู่ระบบ</title>
+<style>
+
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#070b14;--bg-2:#080e1a;--panel:#0d1526;--panel-2:#111c31;
+    --line:rgba(148,163,184,.14);--line-soft:rgba(148,163,184,.08);
+    --text:#e9eefb;--muted:#8fa0bd;--muted-2:#64748b;
+    --primary:#4f8cff;--primary-2:#22d3ee;
+    --ok:#34d399;--bad:#fb7185;--warn:#fbbf24;
+    --shadow:0 18px 50px -24px rgba(0,0,0,.8);
+  }
+  html{color-scheme:dark;scroll-behavior:smooth}
+  body{
+    margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+    font-family:'Sarabun','Noto Sans Thai','Segoe UI',Tahoma,sans-serif;
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  }
+  body.lock{overflow:hidden}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+  svg.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+  .hidden{display:none!important}
+  .muted{color:var(--muted)}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#1e2b42;border-radius:99px}
+  ::-webkit-scrollbar-thumb:hover{background:#2a3b59}
+
+  /* ---------- shared controls ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid transparent;border-radius:10px;padding:9px 14px;
+    font-weight:600;font-size:.86rem;line-height:1.2;transition:transform .15s ease,background .15s ease,border-color .15s ease,color .15s ease;
+    white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn-primary{
+    background:linear-gradient(135deg,#5b95ff,#3b6fe0);color:#fff;
+    box-shadow:0 8px 22px -10px rgba(79,140,255,.75);
+  }
+  .btn-primary:hover{background:linear-gradient(135deg,#6da1ff,#477dee)}
+  .btn-ghost{background:rgba(255,255,255,.035);border-color:var(--line);color:#dbe5f5}
+  .btn-ghost:hover{background:rgba(255,255,255,.07)}
+  .btn-ok{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.26);color:#6ee7b7}
+  .btn-ok:hover{background:rgba(52,211,153,.18)}
+  .btn-bad{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.24);color:#fda4af}
+  .btn-bad:hover{background:rgba(251,113,133,.18)}
+  .btn.full{width:100%}
+  .btn-icon{
+    width:36px;height:36px;padding:0;border-radius:10px;
+    background:rgba(255,255,255,.035);border:1px solid var(--line);color:#aebed8;
+    display:inline-flex;align-items:center;justify-content:center;position:relative;
+  }
+  .btn-icon:hover{background:rgba(255,255,255,.07);color:#fff}
+  .btn-xs{width:30px;height:30px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+  .fake-tag{font-size:.56rem;font-weight:800;letter-spacing:.09em;background:rgba(255,255,255,.18);padding:2px 5px;border-radius:4px}
+  .avatar{
+    display:grid;place-items:center;font-weight:700;color:#fff;flex:none;
+    width:38px;height:38px;border-radius:11px;font-size:.86rem;
+    text-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:.7rem;font-weight:600;border:1px solid transparent;white-space:nowrap}
+  .chip-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+  .chip.pending{color:#fcd34d;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.24)}
+  .chip.approved{color:#6ee7b7;background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.24)}
+  .chip.denied{color:#fda4af;background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.24)}
+  .iconbtn-plain{background:none;border:0;padding:3px;color:var(--muted-2);display:grid;place-items:center}
+  .iconbtn-plain:hover{color:#fff}
+
+  /* ---------- login ---------- */
+  #loginView{min-height:100vh;display:grid;grid-template-columns:1.08fr .92fr}
+  .login-brand{
+    position:relative;isolation:isolate;overflow:hidden;padding:42px 60px 30px;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(900px 600px at 15% 8%,rgba(79,140,255,.18),transparent 60%),
+      radial-gradient(700px 500px at 85% 92%,rgba(34,211,238,.12),transparent 60%),
+      linear-gradient(160deg,#0a1222,#070b14 72%);
+    border-right:1px solid var(--line-soft);
+  }
+  .grid-lines{
+    position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:52px 52px;
+    -webkit-mask-image:radial-gradient(circle at 30% 30%,#000,transparent 76%);
+    mask-image:radial-gradient(circle at 30% 30%,#000,transparent 76%);
+  }
+  .orb{position:absolute;border-radius:50%;filter:blur(72px);opacity:.42;z-index:-1;animation:float 15s ease-in-out infinite}
+  .orb-a{width:340px;height:340px;background:#1d4ed8;top:-90px;left:-70px}
+  .orb-b{width:300px;height:300px;background:#0e7490;bottom:-50px;right:-50px;animation-delay:-7s}
+  .brand-row{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+  .logo-mark{
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#06101f;
+    background:linear-gradient(135deg,#6fa4ff,#22d3ee);
+    box-shadow:0 12px 32px -10px rgba(79,140,255,.8);
+  }
+  .logo-mark .icon{width:25px;height:25px;stroke-width:1.9}
+  .brand-name{font-weight:700;font-size:1.03rem;letter-spacing:-.01em;line-height:1.2}
+  .brand-name span{display:block;font-size:.7rem;color:var(--muted);font-weight:500;letter-spacing:.02em;margin-top:2px}
+  .hero{max-width:580px;margin:auto 0;position:relative;z-index:1}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(79,140,255,.3);
+    background:rgba(79,140,255,.08);color:#bfdbfe;font-size:.74rem;font-weight:600;
+    padding:6px 11px;border-radius:999px;margin-bottom:22px;
+  }
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:pulse 2.2s infinite}
+  .hero h1{font-size:clamp(2.1rem,3.5vw,3.35rem);line-height:1.12;letter-spacing:-.035em;margin:0 0 18px;font-weight:800}
+  .hero .grad{background:linear-gradient(100deg,#7eb0ff 5%,#5eead4 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero>p{color:var(--muted);font-size:1rem;max-width:470px;margin:0 0 26px}
+  .feature-list{list-style:none;padding:0;margin:0 0 34px;display:flex;flex-direction:column;gap:11px}
+  .feature-list li{display:flex;align-items:center;gap:11px;color:#c7d3e8;font-size:.9rem}
+  .feature-list .fi{
+    width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+    background:rgba(52,211,153,.1);color:#6ee7b7;border:1px solid rgba(52,211,153,.2);
+  }
+  .feature-list .fi .icon{width:14px;height:14px;stroke-width:2.2}
+  .login-preview{
+    position:relative;max-width:440px;padding:17px 18px;border-radius:18px;
+    background:rgba(13,21,38,.82);border:1px solid var(--line);
+    box-shadow:var(--shadow);backdrop-filter:blur(14px);
+    transform:rotate(-1.2deg);
+  }
+  .preview-head{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.7rem;margin-bottom:14px}
+  .win-dots{display:flex;gap:5px;margin-right:2px}
+  .win-dots i{width:7px;height:7px;border-radius:50%;background:#334155}
+  .win-dots i:first-child{background:#f87171}
+  .win-dots i:nth-child(2){background:#fbbf24}
+  .win-dots i:nth-child(3){background:#34d399}
+  .preview-head .spacer{flex:1}
+  .preview-user{display:flex;align-items:center;gap:11px}
+  .preview-user strong{display:block;font-size:.85rem;line-height:1.35}
+  .preview-user span{font-size:.7rem;color:var(--muted)}
+  .preview-actions{display:flex;gap:8px;margin-top:14px}
+  .fake-btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+    font-size:.74rem;font-weight:600;padding:8px;border-radius:9px;
+  }
+  .fake-btn.ok{background:rgba(52,211,153,.12);color:#6ee7b7;border:1px solid rgba(52,211,153,.25)}
+  .fake-btn.bad{background:rgba(251,113,133,.08);color:#fda4af;border:1px solid rgba(251,113,133,.2)}
+  .floating-badge{
+    position:absolute;right:-14px;bottom:-18px;display:flex;align-items:center;gap:7px;
+    padding:8px 12px;border-radius:10px;background:#0f1b30;border:1px solid var(--line);
+    box-shadow:var(--shadow);font-size:.7rem;color:#cbd5e1;transform:rotate(1deg);
+  }
+  .floating-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .brand-foot{position:relative;z-index:1;font-size:.7rem;color:var(--muted-2);padding-top:34px}
+  .login-panel{
+    display:grid;place-items:center;padding:48px 32px;
+    background:radial-gradient(700px 500px at 70% 15%,rgba(79,140,255,.07),transparent 70%),#070c16;
+  }
+  .login-card{width:min(100%,400px);animation:fadeUp .55s ease both}
+  .mobile-brand{display:none;align-items:center;gap:10px;margin-bottom:34px}
+  .mobile-brand .logo-mark{width:40px;height:40px;border-radius:12px}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:7px;font-size:.7rem;font-weight:600;
+    color:#86efac;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.22);
+    padding:5px 10px;border-radius:999px;margin-bottom:18px;
+  }
+  .status-pill span{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .login-card h2{font-size:1.7rem;letter-spacing:-.025em;margin:0 0 8px;font-weight:750}
+  .login-sub{color:var(--muted);font-size:.9rem;margin:0 0 26px}
+  .field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}
+  .field label{font-size:.78rem;font-weight:600;color:#c7d3e8}
+  .input-wrap{position:relative;display:flex;align-items:center}
+  .input-wrap>.icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted-2);pointer-events:none;width:17px;height:17px}
+  .input-wrap input{
+    width:100%;padding:12px 44px;border-radius:11px;background:#0b1322;
+    border:1px solid var(--line);color:var(--text);font-size:.88rem;outline:none;transition:.16s;
+  }
+  .input-wrap input::placeholder{color:#52627d}
+  .input-wrap input:focus{border-color:rgba(79,140,255,.6);box-shadow:0 0 0 3px rgba(79,140,255,.12);background:#0d1729}
+  .peek{position:absolute;right:7px;width:32px;height:32px;border:0;background:none;color:var(--muted-2);display:grid;place-items:center;border-radius:7px}
+  .peek:hover{color:#dbe5f5;background:rgba(255,255,255,.05)}
+  .login-error{
+    display:none;align-items:flex-start;gap:8px;background:rgba(251,113,133,.08);
+    border:1px solid rgba(251,113,133,.25);color:#fecdd3;border-radius:10px;
+    padding:10px 12px;font-size:.78rem;margin:-3px 0 14px;line-height:1.5;
+  }
+  .login-error.show{display:flex}
+  .login-error .icon{color:#fb7185;margin-top:1px}
+  .btn-primary.full{padding:13px 16px;border-radius:11px;font-size:.9rem}
+  .demo-box{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;
+    padding:11px 13px;border:1px dashed rgba(148,163,184,.25);border-radius:11px;background:rgba(255,255,255,.02);
+  }
+  .demo-box strong{display:block;font-size:.75rem;color:#dbe5f5}
+  .demo-box span{display:block;font-size:.66rem;color:var(--muted-2);margin-top:1px}
+  .cred-chips{display:flex;gap:6px;flex:none}
+  .cred{
+    background:#13203a;border:1px solid var(--line);border-radius:7px;padding:5px 9px;
+    font-size:.7rem;font-family:ui-monospace,Consolas,monospace;color:#bfdbfe;transition:.15s;
+  }
+  .cred:hover{border-color:rgba(79,140,255,.5);background:#17294a}
+  .quick-demo{margin-top:10px;width:100%;padding:10px;font-size:.8rem;border-radius:10px}
+  .login-foot{text-align:center;font-size:.66rem;color:var(--muted-2);margin:20px 0 0;line-height:1.5}
+  .login-foot a{color:#7eb0ff;text-decoration:none;font-weight:600}
+  .login-foot a:hover{text-decoration:underline}
+  .login-card.shake{animation:shake .4s ease}
+  .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.32);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex:none}
+
+  /* ---------- app shell ---------- */
+  #appView{
+    display:flex;min-height:100vh;
+    background:radial-gradient(1100px 700px at 82% -12%,rgba(79,140,255,.08),transparent 62%),var(--bg);
+  }
+  .sidebar{
+    width:258px;flex:none;height:100vh;position:sticky;top:0;z-index:50;
+    background:linear-gradient(180deg,#0a1120,#080d18);
+    border-right:1px solid var(--line-soft);
+    padding:22px 15px 15px;display:flex;flex-direction:column;gap:24px;
+    overflow-y:auto;overscroll-behavior:contain;
+  }
+  .sidebar-brand{display:flex;align-items:center;gap:11px;padding:0 8px}
+  .sidebar-brand .logo-mark{width:38px;height:38px;border-radius:11px;box-shadow:0 8px 20px -10px rgba(79,140,255,.8)}
+  .sidebar-brand .logo-mark .icon{width:21px;height:21px}
+  .sidebar-brand .brand-name{font-size:.93rem}
+  .sidebar-brand .brand-name span{font-size:.64rem}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav-label{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted-2);margin:0 0 8px;padding:0 12px;font-weight:700}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:10px;
+    background:transparent;border:1px solid transparent;color:#9fb0cb;font-size:.86rem;font-weight:500;
+    text-align:left;transition:.16s;
+  }
+  .nav-item .icon{color:#7c8fae;width:17px;height:17px}
+  .nav-item:hover{background:rgba(255,255,255,.04);color:#e2e8f0}
+  .nav-item.active{
+    background:linear-gradient(90deg,rgba(79,140,255,.16),rgba(34,211,238,.05));
+    border-color:rgba(79,140,255,.22);color:#fff;
+  }
+  .nav-item.active .icon{color:#7eb0ff}
+  a.nav-item{text-decoration:none}
+  .nav-badge{
+    margin-left:auto;min-width:20px;height:20px;border-radius:6px;padding:0 5px;
+    background:rgba(251,191,36,.16);color:#fcd34d;font-size:.66rem;font-weight:700;
+    display:grid;place-items:center;border:1px solid rgba(251,191,36,.25);
+  }
+  .sidebar-card{
+    margin-top:auto;border:1px solid rgba(79,140,255,.18);border-radius:13px;padding:14px;
+    background:linear-gradient(150deg,rgba(79,140,255,.12),rgba(34,211,238,.04));
+  }
+  .sidebar-card-icon{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:rgba(79,140,255,.2);color:#93c5fd;margin-bottom:9px;
+  }
+  .sidebar-card p{margin:0 0 3px;font-size:.79rem;font-weight:700}
+  .sidebar-card span{display:block;font-size:.68rem;line-height:1.5;color:#93a6c4;margin-bottom:11px}
+  .sidebar-card .btn{width:100%;font-size:.72rem;padding:7px 8px}
+  .sidebar-user{display:flex;align-items:center;gap:10px;padding-top:13px;border-top:1px solid var(--line-soft)}
+  .sidebar-user .avatar{width:34px;height:34px;border-radius:10px;font-size:.78rem}
+  .sidebar-user-info{flex:1;min-width:0}
+  .sidebar-user-info strong{display:block;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sidebar-user-info span{display:block;font-size:.66rem;color:var(--muted)}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    position:sticky;top:0;z-index:40;min-height:74px;display:flex;align-items:center;gap:16px;
+    padding:12px 28px;background:rgba(7,11,20,.74);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .topbar-title{min-width:0;flex:1}
+  .topbar-title h1{font-size:1.02rem;margin:0;letter-spacing:-.01em;font-weight:700}
+  .topbar-title p{margin:2px 0 0;font-size:.73rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-actions{display:flex;align-items:center;gap:9px}
+  .clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;padding-right:12px;border-right:1px solid var(--line);margin-right:2px}
+  .clock span{font-size:.58rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted-2);font-weight:700}
+  .clock strong{font-size:.8rem;font-variant-numeric:tabular-nums;color:#dbe5f5;font-weight:600}
+  .dot-badge{position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px #0b1220}
+  .content{width:100%;max-width:1460px;margin:0 auto;padding:24px 28px 44px}
+  #view-overview,#view-pending,#view-history,#view-settings{animation:fadeUp .3s ease both}
+  .menu-btn{display:none}
+  .sidebar-backdrop{display:none}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .stat{
+    position:relative;overflow:hidden;padding:17px 17px 15px;border-radius:15px;
+    border:1px solid var(--line);background:linear-gradient(160deg,rgba(17,28,49,.92),rgba(11,18,32,.94));
+    box-shadow:0 10px 30px -26px #000;
+  }
+  .stat::before{content:'';position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent)}
+  .stat-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .stat-label{font-size:.77rem;color:var(--muted);font-weight:600}
+  .stat-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;border:1px solid transparent}
+  .stat-icon.warn{background:rgba(251,191,36,.1);color:#fcd34d;border-color:rgba(251,191,36,.2)}
+  .stat-icon.ok{background:rgba(52,211,153,.1);color:#6ee7b7;border-color:rgba(52,211,153,.2)}
+  .stat-icon.bad{background:rgba(251,113,133,.1);color:#fda4af;border-color:rgba(251,113,133,.2)}
+  .stat-icon.blue{background:rgba(79,140,255,.1);color:#93c5fd;border-color:rgba(79,140,255,.2)}
+  .stat-icon .icon{width:18px;height:18px}
+  .stat-value{font-size:1.78rem;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .stat-foot{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:.67rem;color:var(--muted-2);min-height:17px}
+  .stat-trend{font-weight:600}
+  .stat-trend.good{color:#6ee7b7}
+  .stat-trend.bad{color:#fda4af}
+  .stat-trend.neutral{color:#93a6c4}
+
+  /* ---------- cards / dashboard ---------- */
+  .card{background:linear-gradient(170deg,rgba(17,28,49,.86),rgba(10,17,30,.92));border:1px solid var(--line);border-radius:15px;box-shadow:0 16px 40px -34px #000}
+  .dash-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr);gap:14px;margin-top:14px}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 18px 0}
+  .card-head h3{margin:0;font-size:.89rem;font-weight:700;letter-spacing:-.01em}
+  .card-head p{margin:2px 0 0;font-size:.69rem;color:var(--muted-2)}
+  .link{background:none;border:0;color:#8ab4ff;font-size:.73rem;font-weight:600;display:inline-flex;align-items:center;gap:4px;padding:2px}
+  .link:hover{color:#bfdbfe}
+  .link .icon{width:13px;height:13px}
+  .legend{display:flex;gap:12px;font-size:.67rem;color:var(--muted);align-items:center;flex:none;padding-top:2px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:7px;height:7px;border-radius:2px}
+  .legend .a{background:#34d399}
+  .legend .d{background:#fb7185}
+  .chart-card{display:flex;flex-direction:column;padding-bottom:10px;min-height:286px}
+  .chart{
+    display:flex;align-items:stretch;gap:8px;flex:1;min-height:190px;padding:18px 18px 6px;
+    background-image:linear-gradient(to top,rgba(148,163,184,.065) 1px,transparent 1px);
+    background-size:100% 25%;background-position:0 18px;
+  }
+  .chart-col{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .chart-bars{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:5px;height:100%}
+  .bar{width:18px;border-radius:5px 5px 2px 2px;transition:height .55s cubic-bezier(.2,.8,.2,1),filter .15s}
+  .bar.approved{background:linear-gradient(180deg,#5eead4,#10b981);box-shadow:0 0 16px -7px rgba(52,211,153,.8)}
+  .bar.denied{background:linear-gradient(180deg,#fda4af,#e11d48);box-shadow:0 0 16px -7px rgba(251,113,133,.6)}
+  .bar:hover{filter:brightness(1.2)}
+  .chart-label{text-align:center;font-size:.64rem;color:var(--muted-2);white-space:nowrap;height:16px}
+  .chart-label.today{color:#8ab4ff;font-weight:700}
+  .queue-card{display:flex;flex-direction:column;padding-bottom:13px}
+  .queue-list{display:flex;flex-direction:column;flex:1;gap:9px;padding:12px 13px 0}
+  .queue-item{border:1px solid var(--line-soft);background:rgba(255,255,255,.02);border-radius:11px;padding:11px}
+  .qi-top{display:flex;align-items:center;gap:9px}
+  .qi-id{flex:1;min-width:0}
+  .qi-id strong{display:block;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qi-id span{display:block;font-size:.64rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qi-top .avatar{width:31px;height:31px;border-radius:9px;font-size:.7rem}
+  .qi-meta{display:flex;align-items:center;gap:11px;margin-top:7px;font-size:.63rem;color:var(--muted-2);flex-wrap:wrap}
+  .qi-meta span{display:inline-flex;align-items:center;gap:4px;min-width:0}
+  .qi-meta .icon{width:12px;height:12px}
+  .qi-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+  .qi-actions .btn{font-size:.7rem;padding:6px 7px;border-radius:8px}
+  .qi-actions .icon{width:13px;height:13px}
+  .queue-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:26px 14px;text-align:center;color:var(--muted)}
+  .queue-empty .empty-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.18);color:#6ee7b7}
+  .queue-empty strong{font-size:.8rem;color:#dbe5f5}
+  .queue-empty span{font-size:.68rem}
+  .inject-cta{
+    margin:11px 13px 0;border:1px dashed rgba(79,140,255,.35);background:rgba(79,140,255,.06);
+    color:#9ec3ff;border-radius:9px;padding:8px;font-size:.72rem;font-weight:600;
+    display:flex;align-items:center;justify-content:center;gap:6px;transition:.16s;
+  }
+  .inject-cta:hover{background:rgba(79,140,255,.12);border-color:rgba(79,140,255,.55)}
+  .inject-cta .icon{width:14px;height:14px}
+
+  /* ---------- table ---------- */
+  .table-card{margin-top:14px;overflow:hidden}
+  .table-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line-soft)}
+  .table-head h3{margin:0;font-size:.89rem}
+  .table-head p{margin:2px 0 0;font-size:.69rem;color:var(--muted-2)}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:880px}
+  thead th{
+    font-size:.63rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-2);
+    text-align:left;padding:10px 16px;border-bottom:1px solid var(--line-soft);font-weight:700;
+    background:rgba(255,255,255,.012);white-space:nowrap;
+  }
+  tbody td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.045);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{transition:background .14s}
+  tbody tr:hover{background:rgba(79,140,255,.04)}
+  .user-cell{display:flex;align-items:center;gap:10px;min-width:190px}
+  .user-cell strong{display:block;font-size:.8rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  .user-cell small{display:block;font-size:.64rem;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  .user-cell .avatar{width:35px;height:35px;border-radius:10px;font-size:.78rem}
+  .dept-cell{font-size:.76rem;color:#c7d3e8;white-space:nowrap}
+  .time-cell span{display:block;font-size:.75rem;color:#dbe5f5;white-space:nowrap}
+  .time-cell small{display:block;font-size:.63rem;color:var(--muted-2);white-space:nowrap}
+  .device-cell span{display:block;font-size:.74rem;color:#c7d3e8;white-space:nowrap}
+  .device-cell small{display:block;font-size:.63rem;color:var(--muted-2);white-space:nowrap}
+  .actions-cell{text-align:right;white-space:nowrap}
+  .row-actions{display:flex;gap:5px;justify-content:flex-end;align-items:center}
+  .decided-label{font-size:.63rem;color:var(--muted-2);margin-right:6px}
+  .deny-note{display:block;font-size:.6rem;color:#f0a6b2;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .empty{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+    padding:44px 20px;text-align:center;color:var(--muted);
+  }
+  .empty-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.18);color:#6ee7b7;margin-bottom:3px}
+  .empty strong{font-size:.84rem;color:#dbe5f5}
+  .empty span{font-size:.72rem;max-width:320px}
+
+  /* ---------- pending view ---------- */
+  .pending-toolbar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 14px;margin-bottom:14px;background:rgba(255,255,255,.025);
+    border:1px solid var(--line-soft);border-radius:12px;
+  }
+  .pt-left{display:flex;align-items:center;gap:7px;font-size:.75rem;color:var(--muted);min-width:0}
+  .pt-left .icon{color:#fcd34d;width:15px;height:15px}
+  .pt-left strong{color:#e2e8f0}
+  .pending-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(315px,1fr));gap:14px}
+  .pending-card{padding:15px;display:flex;flex-direction:column;gap:11px}
+  .pc-head{display:flex;align-items:center;gap:10px}
+  .pc-id{flex:1;min-width:0}
+  .pc-id strong{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc-id span{display:block;font-size:.68rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pending-card .avatar{width:40px;height:40px;border-radius:11px}
+  .pc-tags{display:flex;flex-wrap:wrap;gap:5px}
+  .tag{
+    display:inline-flex;align-items:center;gap:4px;font-size:.64rem;color:#aebed8;
+    background:rgba(255,255,255,.035);border:1px solid var(--line-soft);
+    border-radius:6px;padding:3px 7px;max-width:100%;
+  }
+  .tag .icon{width:11px;height:11px}
+  .pc-purpose{
+    margin:0;padding:8px 11px;background:rgba(79,140,255,.055);
+    border-left:2px solid rgba(79,140,255,.55);border-radius:0 8px 8px 0;
+    font-size:.74rem;color:#c7d3e8;line-height:1.5;
+  }
+  .pc-info{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin:0}
+  .pc-info div{min-width:0}
+  .pc-info dt{font-size:.57rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-2);font-weight:700;margin-bottom:1px}
+  .pc-info dd{margin:0;font-size:.72rem;color:#dbe5f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto}
+  .pc-actions .btn{padding:8px;font-size:.76rem}
+
+  /* ---------- history ---------- */
+  .history-toolbar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:11px;
+    margin-bottom:14px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.02);
+  }
+  .search-box{position:relative;flex:1;min-width:210px}
+  .search-box>.icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted-2);width:15px;height:15px;pointer-events:none}
+  .search-box input{
+    width:100%;padding:8px 11px 8px 34px;border-radius:8px;border:1px solid var(--line);
+    background:#0b1322;color:var(--text);font-size:.78rem;outline:none;transition:.15s;
+  }
+  .search-box input::placeholder{color:#52627d}
+  .search-box input:focus{border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.1)}
+  .filter-group{display:flex;gap:3px;background:#0b1322;padding:3px;border-radius:8px;border:1px solid var(--line);flex-wrap:wrap}
+  .filter-chip{border:0;background:transparent;color:var(--muted);font-size:.71rem;font-weight:600;padding:5px 9px;border-radius:6px;transition:.14s}
+  .filter-chip:hover{color:#dbe5f5}
+  .filter-chip.active{background:#1a2a47;color:#dbeafe}
+  .count-pill{font-size:.64rem;color:var(--muted);background:rgba(255,255,255,.04);padding:2px 8px;border-radius:999px;border:1px solid var(--line-soft);white-space:nowrap}
+  .load-more-wrap{display:flex;justify-content:center;padding:12px;border-top:1px solid var(--line-soft)}
+  .load-more-wrap .btn{font-size:.75rem;padding:7px 14px}
+
+  /* ---------- settings ---------- */
+  .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px}
+  .settings-card{padding:18px}
+  .settings-card h3{margin:0 0 3px;font-size:.9rem}
+  .settings-card .desc{margin:0 0 15px;font-size:.72rem;color:var(--muted);line-height:1.5}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line-soft)}
+  .setting-row:first-of-type{border-top:0;padding-top:0}
+  .setting-row strong{display:block;font-size:.78rem}
+  .setting-row span{display:block;font-size:.66rem;color:var(--muted)}
+  .setting-row .btn{flex:none;font-size:.72rem;padding:7px 11px}
+  .switch{
+    position:relative;width:42px;height:24px;flex:none;border-radius:999px;
+    background:#1e293b;border:1px solid var(--line);padding:0;transition:.2s;
+  }
+  .switch::after{
+    content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+    background:#64748b;transition:.2s;
+  }
+  .switch[aria-checked="true"]{background:rgba(79,140,255,.35);border-color:rgba(79,140,255,.6)}
+  .switch[aria-checked="true"]::after{left:21px;background:#fff}
+  .about-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+  .about-list li{display:flex;align-items:flex-start;gap:7px;font-size:.72rem;color:#c7d3e8}
+  .about-list .icon{width:14px;height:14px;color:#6ee7b7;margin-top:2px}
+  .account-row{display:flex;align-items:center;gap:10px;padding:9px 0 13px}
+  .account-row strong{display:block;font-size:.8rem}
+  .account-row span{display:block;font-size:.67rem;color:var(--muted)}
+  .account-row .avatar{width:38px;height:38px;border-radius:11px}
+
+  /* ---------- drawer ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:100;background:rgba(3,7,14,.66);backdrop-filter:blur(4px);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  .overlay.open{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;z-index:101;height:100%;width:min(460px,100%);
+    background:#0a1120;border-left:1px solid var(--line);display:flex;flex-direction:column;
+    transform:translateX(101%);transition:transform .32s cubic-bezier(.22,.9,.3,1);
+  }
+  .drawer.open{transform:none}
+  .drawer-head{display:flex;align-items:flex-start;gap:12px;padding:20px 20px 15px;border-bottom:1px solid var(--line)}
+  .drawer-head h3{margin:0;font-size:.95rem}
+  .drawer-head p{margin:2px 0 0;font-size:.69rem;color:var(--muted)}
+  .drawer-head .btn-icon{margin-left:auto}
+  .drawer-body{padding:17px 20px;overflow-y:auto;flex:1}
+  .drawer-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;gap:8px;background:#0a1120}
+  .drawer-foot .btn{flex:1;font-size:.78rem;padding:9px}
+  .fake-banner{
+    display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:10px;
+    background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);
+    color:#fde68a;font-size:.7rem;line-height:1.5;margin-bottom:15px;
+  }
+  .fake-banner .icon{color:#fbbf24;margin-top:1px;width:15px;height:15px}
+  .form-field{margin-bottom:12px;min-width:0}
+  .form-field label{display:block;font-size:.7rem;font-weight:600;color:#c7d3e8;margin-bottom:5px}
+  .form-field label .req{color:var(--bad)}
+  .form-field input,.form-field select,.form-field textarea{
+    width:100%;padding:9px 10px;border-radius:8px;background:#0b1322;border:1px solid var(--line);
+    color:var(--text);font-size:.78rem;outline:none;transition:.15s;
+  }
+  .form-field select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#64748b 50%),linear-gradient(135deg,#64748b 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
+  .form-field input::placeholder,.form-field textarea::placeholder{color:#52627d}
+  .form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.11)}
+  .form-field textarea{resize:vertical;min-height:62px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .form-hint{font-size:.64rem;color:var(--muted-2);margin:-3px 0 13px}
+
+  /* ---------- modals ---------- */
+  .modal-wrap{
+    position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;
+    background:rgba(3,7,14,.72);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .modal-wrap.open{opacity:1;pointer-events:auto}
+  .modal{
+    width:min(100%,440px);background:linear-gradient(170deg,#101b2f,#0a1120);
+    border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px -20px #000;
+    transform:translateY(10px) scale(.985);transition:transform .22s;overflow:hidden;
+  }
+  .modal-wrap.open .modal{transform:none}
+  .modal-head{padding:18px 20px 0;display:flex;gap:12px;align-items:flex-start}
+  .modal-head h3{margin:0;font-size:.95rem}
+  .modal-head p{margin:2px 0 0;font-size:.7rem;color:var(--muted)}
+  .modal-head .btn-icon{margin-left:auto}
+  .modal-body{padding:15px 20px}
+  .modal-actions{display:flex;gap:8px;padding:0 20px 20px}
+  .modal-actions .btn{flex:1}
+  .reason-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .reason{
+    display:flex;align-items:center;gap:9px;border:1px solid var(--line);
+    background:rgba(255,255,255,.02);padding:8px 10px;border-radius:9px;
+    font-size:.76rem;cursor:pointer;transition:.15s;
+  }
+  .reason:hover{border-color:rgba(251,113,133,.35)}
+  .reason:has(input:checked){border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.07)}
+  .reason input{accent-color:#fb7185;margin:0}
+  .confirm-modal{width:min(100%,400px);padding:22px;text-align:center}
+  .confirm-icon{
+    width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;
+    background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.25);
+  }
+  .confirm-icon.danger{background:rgba(251,113,133,.1);color:#fda4af;border-color:rgba(251,113,133,.25)}
+  .confirm-icon .icon{width:23px;height:23px}
+  .confirm-modal h3{margin:0 0 6px;font-size:1rem}
+  .confirm-modal p{margin:0 0 18px;font-size:.78rem;color:var(--muted);line-height:1.55}
+  .confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  /* ---------- notifications / toasts ---------- */
+  .notif-wrap{position:relative}
+  .notif-panel{
+    position:absolute;top:45px;right:0;width:320px;background:#0d1728;border:1px solid var(--line);
+    border-radius:13px;box-shadow:0 24px 60px -20px #000;z-index:60;overflow:hidden;
+    animation:fadeUp .16s ease both;
+  }
+  .notif-head{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid var(--line-soft);font-size:.76rem;font-weight:600}
+  .notif-head span{font-size:.65rem;color:var(--warn);background:rgba(251,191,36,.1);padding:2px 7px;border-radius:999px;font-weight:700}
+  .notif-list{max-height:290px;overflow-y:auto}
+  .notif-item{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-bottom:1px solid var(--line-soft);padding:9px 13px;text-align:left;color:var(--text)}
+  .notif-item:hover{background:rgba(255,255,255,.03)}
+  .notif-item .avatar{width:28px;height:28px;border-radius:8px;font-size:.66rem}
+  .notif-item .notif-copy{min-width:0;flex:1}
+  .notif-item strong{display:block;font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .notif-item small{display:block;font-size:.62rem;color:var(--muted)}
+  .notif-empty{padding:22px;text-align:center;font-size:.72rem;color:var(--muted)}
+  .notif-all{width:100%;background:rgba(79,140,255,.07);border:0;color:#9ec3ff;font-size:.7rem;font-weight:600;padding:9px;display:flex;align-items:center;justify-content:center;gap:4px}
+  .notif-all:hover{background:rgba(79,140,255,.13)}
+  .toasts{position:fixed;right:20px;bottom:20px;z-index:45;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 32px))}
+  .toast{
+    display:flex;align-items:flex-start;gap:9px;background:#0f1b2e;border:1px solid var(--line);
+    border-left:3px solid var(--primary);border-radius:11px;padding:10px 11px;
+    box-shadow:0 18px 40px -18px #000;opacity:0;transform:translateY(8px);transition:.25s;
+  }
+  .toast.show{opacity:1;transform:none}
+  .toast.success{border-left-color:var(--ok)}
+  .toast.danger{border-left-color:var(--bad)}
+  .toast.info{border-left-color:var(--primary-2)}
+  .toast-icon{color:#93c5fd;margin-top:1px}
+  .toast.success .toast-icon{color:#6ee7b7}
+  .toast.danger .toast-icon{color:#fda4af}
+  .toast.info .toast-icon{color:#67e8f9}
+  .toast-text{flex:1;font-size:.76rem;line-height:1.45;color:#dbe5f5;word-break:break-word}
+  .toast-close{background:none;border:0;color:var(--muted-2);padding:2px;display:grid;place-items:center;margin-top:0}
+  .toast-close:hover{color:#fff}
+
+  /* ---------- animation ---------- */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  @keyframes float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-24px,0)}}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    html{scroll-behavior:auto}
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1240px){
+    .dash-grid{grid-template-columns:minmax(0,1.35fr) minmax(315px,.85fr)}
+  }
+  @media (max-width:1120px){
+    .dash-grid{grid-template-columns:1fr}
+    .chart-card{min-height:270px}
+    .queue-list{display:grid;grid-template-columns:1fr 1fr}
+    .queue-card .inject-cta{grid-column:1/-1}
+    .queue-empty{grid-column:1/-1}
+  }
+  @media (max-width:1024px){
+    .sidebar{
+      position:fixed;left:0;top:0;bottom:0;transform:translateX(-104%);
+      transition:transform .28s cubic-bezier(.22,.9,.3,1);box-shadow:0 0 60px rgba(0,0,0,.6);
+    }
+    .sidebar.open{transform:none}
+    .sidebar-backdrop{
+      display:block;position:fixed;inset:0;z-index:45;background:rgba(3,7,14,.6);
+      backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s;
+    }
+    .sidebar-backdrop.show{opacity:1;pointer-events:auto}
+    .menu-btn{display:inline-flex}
+    .sidebar-card{display:none}
+    .sidebar-user{margin-top:auto}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .content{padding:20px 20px 40px}
+    .topbar{padding:12px 20px}
+  }
+  @media (max-width:900px){
+    #loginView{grid-template-columns:1fr}
+    .login-brand{display:none}
+    .mobile-brand{display:flex}
+    .login-panel{min-height:100vh;padding:34px 22px}
+  }
+  @media (max-width:720px){
+    .topbar{gap:10px;padding:10px 14px;min-height:66px}
+    .topbar-title h1{font-size:.94rem}
+    .topbar-title p{font-size:.66rem}
+    .clock{display:none}
+    .topbar-actions{gap:7px}
+    .topbar .btn-primary{padding:8px 10px;font-size:.76rem}
+    .content{padding:16px 14px 34px}
+    .stats{gap:10px}
+    .stat{padding:13px}
+    .stat-value{font-size:1.5rem}
+    .stat-label{font-size:.7rem}
+    .stat-icon{width:31px;height:31px;border-radius:8px}
+    .stat-icon .icon{width:16px;height:16px}
+    .stat-foot{font-size:.6rem}
+    .queue-list{grid-template-columns:1fr}
+    .card-head{padding:14px 14px 0}
+    .table-head{padding:13px 14px}
+    .table-card .table-wrap{border-radius:0}
+    .pending-toolbar{flex-direction:column;align-items:stretch}
+    .pending-toolbar .btn{width:100%}
+    .toasts{right:16px;bottom:16px}
+  }
+  @media (max-width:560px){
+    .btn-label{display:none}
+    .topbar .btn-primary .fake-tag{display:none}
+    .topbar .btn-primary{width:36px;height:36px;padding:0;border-radius:10px}
+    .page-sub-date{display:none}
+    .stat-top{margin-bottom:10px}
+    .stat-icon{width:28px;height:28px}
+    .stat-foot{min-height:15px}
+    .pending-grid{grid-template-columns:1fr}
+    .history-toolbar{gap:8px}
+    .filter-group{width:100%;justify-content:space-between}
+    .filter-chip{flex:1;text-align:center}
+    .notif-panel{width:min(320px,calc(100vw - 28px));right:-4px}
+    .login-panel{padding:28px 18px}
+    .demo-box{align-items:flex-start;flex-direction:column}
+    .cred-chips{width:100%}
+    .cred{flex:1;text-align:center}
+    .floating-badge{display:none}
+  }
+  @media (max-width:420px){
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stat-value{font-size:1.4rem}
+    .stat-label{font-size:.66rem}
+    .stat-foot{font-size:.58rem}
+  }
+
+/* ============ v3: email partitions ============ */
+.scope-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:14px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(255,255,255,.025);flex-wrap:wrap;
+}
+.scope-main{display:flex;align-items:center;gap:8px;min-width:0}
+.scope-icon{
+  width:29px;height:29px;border-radius:8px;display:grid;place-items:center;
+  background:rgba(79,140,255,.1);border:1px solid rgba(79,140,255,.2);color:#93c5fd;flex:none;
+}
+.scope-icon .icon{width:15px;height:15px}
+.scope-label{font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2);font-weight:700;white-space:nowrap}
+.scope-select{
+  appearance:none;background-color:#0b1322;
+  background-image:linear-gradient(45deg,transparent 50%,#64748b 50%),linear-gradient(135deg,#64748b 50%,transparent 50%);
+  background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  border:1px solid var(--line);border-radius:8px;color:#dbe5f5;font-size:.73rem;
+  padding:7px 29px 7px 10px;outline:none;min-width:190px;max-width:310px;
+}
+.scope-select:focus{border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.1)}
+.scope-status{
+  font-size:.62rem;color:#6ee7b7;background:rgba(52,211,153,.08);
+  border:1px solid rgba(52,211,153,.2);padding:3px 7px;border-radius:999px;white-space:nowrap;
+}
+.scope-actions{display:flex;align-items:center;gap:10px}
+.scope-count{font-size:.64rem;color:var(--muted-2);white-space:nowrap}
+.scope-bar .btn-sm{font-size:.7rem;padding:6px 9px}
+
+.email-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:14px;padding:13px 15px;border:1px solid var(--line);border-radius:13px;
+  background:rgba(255,255,255,.025);
+}
+.email-toolbar h3{margin:0;font-size:.9rem}
+.email-toolbar p{margin:2px 0 0;font-size:.7rem;color:var(--muted)}
+.email-toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.email-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.email-card{padding:15px;display:flex;flex-direction:column;gap:11px}
+.email-head{display:flex;align-items:center;gap:10px;min-width:0}
+.email-id{flex:1;min-width:0}
+.email-id strong{display:block;font-size:.82rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.email-id span{
+  display:block;font-size:.65rem;font-family:ui-monospace,Consolas,monospace;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;
+}
+.email-card .avatar{width:36px;height:36px;border-radius:10px;font-size:.76rem}
+.email-card .chip{font-size:.61rem;padding:3px 7px;flex:none}
+.chip.paused{color:#cbd5e1;background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.22)}
+.scope-status.paused{color:#cbd5e1;background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.22)}
+.email-protect{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 9px;border:1px solid var(--line-soft);border-radius:9px;
+  background:rgba(255,255,255,.02);
+}
+.email-protect strong{display:block;font-size:.67rem;line-height:1.3}
+.email-protect span{display:block;font-size:.59rem;color:var(--muted-2);line-height:1.35}
+.email-protect .switch{width:38px;height:22px;flex:none}
+.email-protect .switch::after{width:14px;height:14px;top:3px;left:3px}
+.email-protect .switch[aria-checked="true"]::after{left:19px}
+.email-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:5px;
+  padding:9px 0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+}
+.email-stat{text-align:center;min-width:0}
+.email-stat strong{display:block;font-size:.95rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.email-stat span{display:block;font-size:.57rem;color:var(--muted-2);white-space:nowrap}
+.email-last{display:flex;align-items:center;gap:5px;font-size:.63rem;color:var(--muted-2);min-height:17px}
+.email-last .icon{width:12px;height:12px}
+.email-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:6px;margin-top:auto}
+.email-actions .btn{font-size:.66rem;padding:7px 6px;line-height:1.25;white-space:normal}
+.email-actions .icon{width:13px;height:13px}
+.email-apps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:24px}
+.email-apps-label{font-size:.6rem;color:var(--muted-2);font-weight:600;margin-right:1px}
+.linked-app{
+  display:inline-flex;align-items:center;gap:5px;font-size:.63rem;color:#dbe5f5;
+  background:rgba(255,255,255,.035);border:1px solid var(--line-soft);
+  border-radius:7px;padding:2px 7px 2px 3px;white-space:nowrap;
+}
+.linked-app .app-icon{width:22px;height:22px;border-radius:6px}
+.app-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.app-pick{position:relative;display:block;cursor:pointer;min-width:0}
+.app-pick input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.app-pick-inner{
+  display:flex;align-items:center;gap:5px;padding:5px 6px;border:1px solid var(--line);
+  border-radius:8px;background:rgba(255,255,255,.02);min-width:0;transition:.14s;
+}
+.app-pick-inner .app-icon{width:22px;height:22px;border-radius:6px}
+.app-pick-name{font-size:.61rem;color:#c7d3e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-pick:hover .app-pick-inner{border-color:rgba(148,163,184,.35)}
+.app-pick input:checked + .app-pick-inner{
+  border-color:rgba(79,140,255,.65);background:rgba(79,140,255,.14);
+  box-shadow:0 0 0 2px rgba(79,140,255,.08);
+}
+.app-pick input:focus-visible + .app-pick-inner{outline:2px solid rgba(79,140,255,.6);outline-offset:1px}
+.custom-app-toggle{margin-top:8px;font-size:.7rem;padding:6px 9px}
+.custom-app-form{
+  margin-top:9px;padding:10px;border:1px dashed rgba(148,163,184,.25);border-radius:9px;
+  background:rgba(255,255,255,.02);
+}
+.custom-app-form .form-field{margin-bottom:8px}
+.custom-app-actions{display:flex;gap:6px;align-items:center}
+.custom-app-actions .btn{font-size:.7rem;padding:7px 10px}
+.app-logo-img{object-fit:contain;border-radius:4px}
+#emailModal .modal-body{max-height:calc(100vh - 235px);overflow-y:auto}
+.email-note{
+  display:flex;align-items:flex-start;gap:7px;margin-top:14px;padding:9px 11px;
+  border:1px dashed rgba(148,163,184,.2);border-radius:9px;
+  font-size:.66rem;line-height:1.5;color:var(--muted-2);
+}
+.email-note .icon{width:13px;height:13px;flex:none;margin-top:1px;color:#fbbf24}
+.email-form-note{
+  display:flex;align-items:flex-start;gap:7px;padding:9px 10px;border-radius:8px;
+  background:rgba(79,140,255,.06);border:1px solid rgba(79,140,255,.16);
+  font-size:.67rem;line-height:1.5;color:#a9c3e8;
+}
+.email-form-note .icon{width:14px;height:14px;flex:none;margin-top:1px;color:#93c5fd}
+.form-field select:disabled{opacity:.55;cursor:not-allowed}
+.danger-link{color:#fda4af;border:0;background:none;font-size:.67rem;font-weight:600;padding:2px 0}
+.danger-link:hover{color:#fecdd3}
+
+@media (max-width:720px){
+  .app-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pt-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .pt-actions .btn{width:auto;font-size:.72rem;padding:8px 6px}
+  .scope-bar{align-items:stretch;gap:8px}
+  .scope-main{width:100%;flex-wrap:wrap}
+  .scope-select{flex:1;min-width:0;max-width:none}
+  .scope-status{order:5}
+  .scope-actions{width:100%;justify-content:space-between}
+  .email-toolbar{flex-direction:column;align-items:stretch}
+  .email-toolbar-actions{justify-content:space-between}
+  .email-grid{grid-template-columns:1fr}
+  .email-actions{grid-template-columns:1fr 1fr}
+}
+@media (max-width:420px){
+  .scope-label{display:none}
+  .scope-select{font-size:.7rem}
+  .email-toolbar-actions .btn{font-size:.72rem;padding:7px 9px}
+  .pt-actions{grid-template-columns:1fr}
+}
+
+.app-icon{
+  width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+  font-weight:800;color:#fff;font-size:.78rem;letter-spacing:-.02em;flex:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 4px 12px -6px rgba(0,0,0,.6);
+  text-shadow:0 1px 2px rgba(0,0,0,.2);user-select:none;
+}
+.app-icon.sm{width:30px;height:30px;border-radius:9px;font-size:.65rem}
+.app-icon.xs{width:25px;height:25px;border-radius:7px;font-size:.54rem}
+.app-icon.lg{width:44px;height:44px;border-radius:12px;font-size:.84rem}
+.app-icon .app-logo{width:60%;height:60%;display:block;overflow:visible}
+
+.preview-alert-head{display:flex;align-items:center;gap:10px;margin-top:2px}
+.preview-alert-head strong{display:block;font-size:.84rem;line-height:1.35}
+.preview-alert-head span{display:block;font-size:.7rem;color:var(--muted);margin-top:1px}
+.preview-line{
+  display:flex;align-items:center;gap:6px;margin-top:11px;padding:7px 9px;border-radius:8px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line-soft);
+  font-size:.68rem;color:#aebed8;
+}
+
+.alerts-layout{
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr);
+  gap:14px;margin-top:14px;align-items:start;
+}
+.side-stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.feed-card{overflow:hidden}
+.feed-list{display:flex;flex-direction:column;gap:9px;padding:13px}
+.alert-card{
+  border:1px solid var(--line-soft);border-radius:13px;padding:14px;
+  background:rgba(255,255,255,.017);transition:border-color .16s,background .16s;
+}
+.alert-card:hover{border-color:rgba(148,163,184,.22);background:rgba(255,255,255,.028)}
+.alert-card.is-pending{
+  border-color:rgba(251,191,36,.2);
+  background:linear-gradient(160deg,rgba(251,191,36,.04),rgba(255,255,255,.014));
+}
+.alert-head{display:flex;align-items:center;gap:10px;min-width:0}
+.alert-app{flex:1;min-width:0}
+.alert-app strong{display:block;font-size:.8rem;line-height:1.3}
+.alert-app span{
+  display:block;font-size:.63rem;color:var(--muted-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.alert-head .chip{flex:none}
+.alert-title h4{margin:11px 0 2px;font-size:.9rem;letter-spacing:-.01em;line-height:1.4}
+.alert-title p{margin:0;font-size:.7rem;color:var(--muted);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+.alert-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.alert-meta span{
+  display:inline-flex;align-items:center;gap:4px;font-size:.63rem;color:#aebed8;
+  background:rgba(255,255,255,.035);border:1px solid var(--line-soft);
+  border-radius:6px;padding:3px 6px;max-width:100%;
+}
+.alert-meta span .icon{width:11px;height:11px;color:#7f93b3}
+.alert-meta .meta-warn{
+  color:#fcd34d;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.2);
+}
+.alert-note{
+  display:flex;align-items:flex-start;gap:6px;margin-top:9px;
+  font-size:.66rem;line-height:1.5;color:#e7c98a;
+}
+.alert-note .icon{width:13px;height:13px;color:#fbbf24;margin-top:1px;flex:none}
+.alert-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+.alert-actions .btn{font-size:.73rem;padding:8px 8px;border-radius:8px}
+.alert-actions .icon{width:14px;height:14px}
+.decided-line{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);
+  font-size:.64rem;color:var(--muted-2);
+}
+.decided-line .link{font-size:.64rem}
+
+.queue-time{font-size:.6rem;color:var(--muted-2);flex:none;white-space:nowrap;padding-left:4px}
+.queue-item .qi-id strong{font-size:.77rem}
+.queue-item .qi-id span{font-family:ui-monospace,Consolas,monospace;font-size:.59rem}
+.qi-actions .btn{font-size:.68rem;padding:6px 5px}
+.queue-head-count{font-size:.64rem;color:var(--muted);background:rgba(255,255,255,.04);padding:2px 8px;border-radius:999px;border:1px solid var(--line-soft)}
+.queue-card .card-head{align-items:center}
+
+.apps-card{padding-bottom:4px}
+.apps-list{padding:4px 0 6px}
+.app-row{
+  display:flex;align-items:center;gap:9px;width:100%;padding:8px 16px;
+  background:none;border:0;border-top:1px solid var(--line-soft);text-align:left;color:var(--text);
+}
+.app-row:first-child{border-top:0}
+.app-row:hover{background:rgba(255,255,255,.025)}
+.app-row-main{flex:1;min-width:0}
+.app-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.app-row-head strong{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-row-head span{font-size:.64rem;color:var(--muted);flex:none}
+.mini-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.06);margin-top:5px;overflow:hidden}
+.mini-bar i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+.apps-empty{padding:20px 16px;text-align:center;font-size:.7rem;color:var(--muted)}
+
+.pt-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pt-actions .btn{font-size:.76rem;padding:8px 11px}
+
+/* history */
+.filter-select{
+  background:#0b1322;border:1px solid var(--line);border-radius:8px;color:#c7d3e8;
+  font-size:.72rem;padding:7px 9px;outline:none;min-width:120px;max-width:180px;
+}
+.filter-select:focus{border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.1)}
+.history-table table{min-width:1030px}
+.app-cell{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.app-cell strong{font-size:.74rem;font-weight:600;color:#dbe5f5;display:block;line-height:1.3}
+.app-cell small{display:block;font-size:.6rem;color:var(--muted-2);line-height:1.2;margin-top:1px}
+.user-cell{min-width:205px}
+.user-cell strong{max-width:210px}
+.user-cell small{max-width:210px}
+.device-cell small{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.deny-note{max-width:190px}
+
+/* trend */
+.trend-card{margin-top:14px;padding-bottom:10px;min-height:250px}
+.trend-card .chart{min-height:150px;max-height:230px}
+
+/* deny */
+.deny-warning{
+  display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:9px;
+  background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);
+  color:#fde68a;font-size:.68rem;line-height:1.5;margin-bottom:12px;
+}
+.deny-warning .icon{width:14px;height:14px;color:#fbbf24;margin-top:1px;flex:none}
+
+@media (max-width:1120px){
+  .alerts-layout{grid-template-columns:1fr}
+  .side-stack{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (max-width:720px){
+  .side-stack{grid-template-columns:1fr}
+  .alert-card{padding:12px}
+  .feed-list{padding:10px}
+  .alert-meta{gap:4px}
+  .alert-meta span{font-size:.6rem}
+  .alert-title h4{font-size:.84rem}
+  .filter-select{min-width:0;max-width:none;flex:1}
+  .history-toolbar .filter-select{flex:1 1 120px}
+  .trend-card{min-height:230px}
+  .app-row{padding:8px 13px}
+  .alert-actions .btn{font-size:.7rem;padding:7px}
+}
+@media (max-width:420px){
+  .alert-head{gap:8px}
+  .alert-app span{font-size:.59rem}
+  .alert-head .chip{font-size:.62rem;padding:3px 7px}
+  .alert-title h4{font-size:.82rem}
+  .alert-meta span{font-size:.58rem}
+  .alert-actions{grid-template-columns:1fr}
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.1c0 4.4-3 7.7-7 9.4-4-1.7-7-5-7-9.4V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c0-4 3.4-6.2 7.5-6.2s7.5 2.2 7.5 6.2"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.2 12S5.8 6 12 6s9.8 6 9.8 6-3.6 6-9.8 6-9.8-6-9.8-6z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.8 10.8 0 0112 6c6.2 0 9.8 6 9.8 6a17.5 17.5 0 01-3.2 3.9"/><path d="M6.1 6.8A17 17 0 002.2 12s3.6 6 9.8 6a10 10 0 004.1-.9"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 10-12 0c0 6.5-3 6.5-3 6.5h18s-3 0-3-6.5"/><path d="M10.2 19a2 2 0 003.6 0"/></symbol>
+    <symbol id="icon-bell-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M18 8.5a6 6 0 00-9.2-5.1"/><path d="M6.2 6.2A6 6 0 006 8.5c0 6.5-3 6.5-3 6.5h13"/><path d="M10.2 19a2 2 0 003.6 0"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.4"/><path d="M21 4v5h-5"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.3 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H2a2 2 0 110-4h.1a1.7 1.7 0 001.6-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V2a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V10a1.7 1.7 0 001.6 1H22a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/></symbol>
+    <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="icon-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7L12 3z"/><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7L19 15z"/></symbol>
+    <symbol id="icon-device" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="icon-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="M10.3 4.3L2.5 18a2 2 0 001.7 3h15.6a2 2 0 001.7-3L13.7 4.3a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-2"/></symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5 7L14 5l2.5 7H21"/></symbol>
+    <symbol id="icon-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></symbol>
+    <symbol id="icon-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+    <symbol id="icon-inbox" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 13h4l1.6 2.5h4.8L16 13h4"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= LOGIN ================= -->
+<section id="loginView">
+  <div class="login-brand">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="grid-lines"></div>
+
+    <header class="brand-row">
+      <div class="logo-mark"><svg class="icon"><use href="#icon-shield"></use></svg></div>
+      <div class="brand-name">LoginWatch<span>ศูนย์แจ้งเตือนการเข้าสู่ระบบ</span></div>
+    </header>
+
+    <div class="hero">
+      <div class="eyebrow"><span class="live-dot"></span> ระบบแจ้งเตือนความปลอดภัย · พร้อมใช้งาน</div>
+      <h1>ทุกการเข้าสู่ระบบ<br><span class="grad">คุณจะรู้ก่อนใคร</span></h1>
+      <p>แจ้งเตือนทันทีเมื่อมีคนเข้าบัญชีของคุณ พร้อมบอกว่าเป็นแอปอะไร อุปกรณ์ไหน และมาจากที่ใด</p>
+
+      <ul class="feature-list">
+        <li><span class="fi"><svg class="icon"><use href="#icon-bell"></use></svg></span> แจ้งเตือนทุกแอปที่ผูกกับบัญชี</li>
+        <li><span class="fi"><svg class="icon"><use href="#icon-device"></use></svg></span> ตรวจสอบอุปกรณ์และสถานที่แบบเรียลไทม์</li>
+        <li><span class="fi"><svg class="icon"><use href="#icon-check"></use></svg></span> ยืนยันว่าใช่คุณหรือไม่ใช่คุณได้ในคลิกเดียว</li>
+      </ul>
+
+      <div class="login-preview" aria-hidden="true">
+        <div class="preview-head">
+          <span class="win-dots"><i></i><i></i><i></i></span>
+          <span>แจ้งเตือนความปลอดภัย</span>
+          <span class="spacer"></span>
+          <span>เมื่อสักครู่</span>
+        </div>
+        <div class="preview-alert-head">
+          <div class="app-icon sm" id="previewAppIcon" style="background:linear-gradient(135deg,#ea4335,#fbbc05)">M</div>
+          <div>
+            <strong>มีคนเข้าสู่ระบบ Gmail ของคุณ</strong>
+            <span>nattawut.s@demo.mail</span>
+          </div>
+        </div>
+        <div class="preview-line">Windows 11 · Chrome · กรุงเทพฯ ประเทศไทย</div>
+        <div class="preview-actions">
+          <span class="fake-btn ok"><svg class="icon" style="width:13px;height:13px"><use href="#icon-check"></use></svg> ใช่ ฉันเอง</span>
+          <span class="fake-btn bad"><svg class="icon" style="width:13px;height:13px"><use href="#icon-x"></use></svg> ไม่ใช่ฉัน</span>
+        </div>
+        <div class="floating-badge"><span class="dot"></span> ตรวจพบ 128 การเข้าสู่ระบบวันนี้</div>
+      </div>
+    </div>
+
+    <footer class="brand-foot">พื้นที่สาธิต · ข้อมูลจำลองทั้งหมดถูกเก็บไว้ในเบราว์เซอร์ของคุณ</footer>
+  </div>
+
+  <div class="login-panel">
+    <div class="login-card" id="loginCard">
+      <div class="mobile-brand">
+        <div class="logo-mark"><svg class="icon"><use href="#icon-shield"></use></svg></div>
+        <div class="brand-name">LoginWatch<span>ศูนย์แจ้งเตือนการเข้าสู่ระบบ</span></div>
+      </div>
+
+      <div class="status-pill"><span></span> ระบบออนไลน์</div>
+      <h2>ยินดีต้อนรับกลับ</h2>
+      <p class="login-sub">เข้าสู่ระบบเพื่อตรวจสอบแจ้งเตือนการเข้าสู่ระบบของคุณ</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginUser">ชื่อผู้ใช้</label>
+          <div class="input-wrap">
+            <svg class="icon"><use href="#icon-user"></use></svg>
+            <input type="text" id="loginUser" name="username" placeholder="กรอกชื่อผู้ใช้" autocomplete="username" spellcheck="false">
+          </div>
+        </div>
+        <div class="field">
+          <label for="loginPass">รหัสผ่าน</label>
+          <div class="input-wrap">
+            <svg class="icon"><use href="#icon-lock"></use></svg>
+            <input type="password" id="loginPass" name="password" placeholder="กรอกรหัสผ่าน" autocomplete="current-password">
+            <button type="button" class="peek" id="togglePass" aria-label="แสดงรหัสผ่าน">
+              <svg class="icon"><use href="#icon-eye"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-error" id="loginError">
+          <svg class="icon"><use href="#icon-alert"></use></svg>
+          <span>ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary full" id="loginBtn">
+          เข้าสู่ระบบ
+          <svg class="icon"><use href="#icon-arrow-right"></use></svg>
+        </button>
+      </form>
+
+      <div class="demo-box">
+        <div><strong>บัญชีทดลอง</strong><span>คลิกเพื่อเติมข้อมูลเดโม</span></div>
+        <div class="cred-chips">
+          <button type="button" class="cred" data-fill="user">admin</button>
+          <button type="button" class="cred" data-fill="pass">1234</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-ghost quick-demo" id="quickDemo">
+        <svg class="icon"><use href="#icon-sparkles"></use></svg>
+        เข้าสู่ระบบแบบเดโม
+      </button>
+
+      <p class="login-foot">แจ้งเตือนและบัญชีทั้งหมดเป็นข้อมูลจำลองสำหรับการสาธิตเท่านั้น<br><a href="index.html">ดูไทม์ไลน์อัปเดตความปลอดภัย →</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="appView" class="hidden">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-mark"><svg class="icon"><use href="#icon-shield"></use></svg></div>
+      <div class="brand-name">LoginWatch<span>แจ้งเตือนการเข้าสู่ระบบ</span></div>
+    </div>
+
+    <nav class="nav" aria-label="เมนูหลัก">
+      <p class="nav-label">เมนูหลัก</p>
+      <button type="button" class="nav-item active" data-view="overview">
+        <svg class="icon"><use href="#icon-grid"></use></svg> ภาพรวม
+      </button>
+      <button type="button" class="nav-item" data-view="pending">
+        <svg class="icon"><use href="#icon-clock"></use></svg> รอตรวจสอบ
+        <span class="nav-badge" id="navPending">0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="history">
+        <svg class="icon"><use href="#icon-activity"></use></svg> ประวัติการเข้าสู่ระบบ
+      </button>
+      <button type="button" class="nav-item" data-view="emails">
+        <svg class="icon"><use href="#icon-mail"></use></svg> อีเมลที่ป้องกัน
+      </button>
+      <button type="button" class="nav-item" data-view="settings">
+        <svg class="icon"><use href="#icon-settings"></use></svg> ตั้งค่า
+      </button>
+      <a class="nav-item" href="index.html">
+        <svg class="icon"><use href="#icon-refresh"></use></svg> อัปเดตความปลอดภัย
+      </a>
+    </nav>
+
+    <div class="sidebar-card">
+      <div class="sidebar-card-icon"><svg class="icon"><use href="#icon-sparkles"></use></svg></div>
+      <p>โหมดสาธิต</p>
+      <span>สร้างแจ้งเตือนการเข้าสู่ระบบปลอมและทดลองยืนยันได้อย่างอิสระ ข้อมูลไม่ถูกส่งออกจากเครื่อง</span>
+      <button type="button" class="btn btn-ghost" data-action="reset-demo">
+        <svg class="icon"><use href="#icon-refresh"></use></svg> รีเซ็ตข้อมูลตัวอย่าง
+      </button>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="avatar" style="background:linear-gradient(135deg,#4f8cff,#22d3ee)">ผ</div>
+      <div class="sidebar-user-info">
+        <strong>ผู้ดูแลระบบ</strong>
+        <span>admin · สิทธิ์เต็ม</span>
+      </div>
+      <button type="button" class="btn-icon" data-action="logout" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+        <svg class="icon"><use href="#icon-logout"></use></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn-icon menu-btn" id="menuBtn" aria-label="เปิดเมนู">
+        <svg class="icon"><use href="#icon-menu"></use></svg>
+      </button>
+      <div class="topbar-title">
+        <h1 id="pageTitle">ภาพรวมการแจ้งเตือน</h1>
+        <p id="pageSub">แจ้งเตือนการเข้าสู่ระบบและสถานะล่าสุด</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="clock"><span>เวลา</span><strong id="clockTime">--:--:--</strong></div>
+        <div class="notif-wrap">
+          <button type="button" class="btn-icon" id="notifBtn" aria-label="การแจ้งเตือน" aria-expanded="false">
+            <svg class="icon"><use href="#icon-bell"></use></svg>
+            <span class="dot-badge hidden" id="notifDot"></span>
+          </button>
+          <div class="notif-panel hidden" id="notifPanel">
+            <div class="notif-head"><strong>รอตรวจสอบ</strong><span id="notifCount">0</span></div>
+            <div class="notif-list" id="notifList"></div>
+            <button type="button" class="notif-all" data-action="go-pending">
+              ดูทั้งหมด <svg class="icon" style="width:13px;height:13px"><use href="#icon-chevron-right"></use></svg>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" data-action="inject" aria-label="สร้างแจ้งเตือนการเข้าสู่ระบบ (FAKE)">
+          <svg class="icon"><use href="#icon-plus"></use></svg>
+          <span class="btn-label">สร้างแจ้งเตือน</span>
+          <span class="fake-tag">FAKE</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="scope-bar" id="scopeBar">
+        <div class="scope-main">
+          <span class="scope-icon"><svg class="icon"><use href="#icon-mail"></use></svg></span>
+          <label class="scope-label" for="emailScope">พาร์ทิชันอีเมล</label>
+          <select id="emailScope" class="scope-select" aria-label="เลือกอีเมลที่ต้องการดู">
+            <option value="all">ทุกอีเมล</option>
+          </select>
+          <span class="scope-status" id="scopeStatus">ทุกพาร์ทิชัน</span>
+        </div>
+        <div class="scope-actions">
+          <span class="scope-count" id="scopeCount">0 แจ้งเตือน</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="manage-emails">
+            <svg class="icon"><use href="#icon-settings"></use></svg> จัดการอีเมล
+          </button>
+        </div>
+      </div>
+
+      <!-- overview -->
+      <section id="view-overview">
+        <div class="stats">
+          <article class="stat">
+            <div class="stat-top">
+              <span class="stat-label">รอตรวจสอบ</span>
+              <span class="stat-icon warn"><svg class="icon"><use href="#icon-bell"></use></svg></span>
+            </div>
+            <div class="stat-value" id="statPending">0</div>
+            <div class="stat-foot"><span class="stat-trend neutral" id="trendPending">ต้องยืนยันตัวตน</span></div>
+          </article>
+          <article class="stat">
+            <div class="stat-top">
+              <span class="stat-label">ยืนยันแล้ววันนี้</span>
+              <span class="stat-icon ok"><svg class="icon"><use href="#icon-check-circle"></use></svg></span>
+            </div>
+            <div class="stat-value" id="statApproved">0</div>
+            <div class="stat-foot"><span class="stat-trend neutral" id="trendApproved">—</span></div>
+          </article>
+          <article class="stat">
+            <div class="stat-top">
+              <span class="stat-label">ไม่ใช่ฉันวันนี้</span>
+              <span class="stat-icon bad"><svg class="icon"><use href="#icon-x-circle"></use></svg></span>
+            </div>
+            <div class="stat-value" id="statDenied">0</div>
+            <div class="stat-foot"><span class="stat-trend neutral" id="trendDenied">—</span></div>
+          </article>
+          <article class="stat">
+            <div class="stat-top">
+              <span class="stat-label">เข้าสู่ระบบวันนี้</span>
+              <span class="stat-icon blue"><svg class="icon"><use href="#icon-activity"></use></svg></span>
+            </div>
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-foot"><span class="stat-trend neutral" id="trendTotal">—</span></div>
+          </article>
+        </div>
+
+        <div class="alerts-layout">
+          <section class="card feed-card">
+            <div class="card-head">
+              <div><h3>แจ้งเตือนล่าสุด</h3><p id="feedSub">ความเคลื่อนไหวล่าสุดของบัญชี</p></div>
+              <button type="button" class="link" data-action="go-history">ดูทั้งหมด <svg class="icon"><use href="#icon-chevron-right"></use></svg></button>
+            </div>
+            <div class="feed-list" id="alertFeed"></div>
+            <div id="feedEmpty" class="empty hidden">
+              <div class="empty-icon"><svg class="icon"><use href="#icon-inbox"></use></svg></div>
+              <strong>ยังไม่มีการแจ้งเตือน</strong>
+              <span>ยังไม่มีความเคลื่อนไหวในพาร์ทิชันนี้</span>
+            </div>
+          </section>
+
+          <div class="side-stack">
+            <section class="card queue-card">
+              <div class="card-head">
+                <div><h3>ต้องตรวจสอบ</h3><p>ยืนยันว่าเป็นคุณหรือไม่</p></div>
+                <span class="queue-head-count" id="queueCount">0</span>
+              </div>
+              <div class="queue-list" id="queueList"></div>
+              <button type="button" class="inject-cta" id="queueInjectCta" data-action="inject">
+                <svg class="icon"><use href="#icon-plus"></use></svg> สร้างแจ้งเตือน FAKE
+              </button>
+            </section>
+
+            <section class="card apps-card">
+              <div class="card-head">
+                <div><h3>แอปที่มีการเข้าสู่ระบบ</h3><p>สรุปวันนี้</p></div>
+              </div>
+              <div class="apps-list" id="appSummary"></div>
+            </section>
+          </div>
+        </div>
+
+        <section class="card chart-card trend-card">
+          <div class="card-head">
+            <div><h3>แนวโน้มการเข้าสู่ระบบ</h3><p>7 วันล่าสุด</p></div>
+            <div class="legend"><span><i class="a"></i>ยืนยันแล้ว</span><span><i class="d"></i>ไม่ใช่ฉัน</span></div>
+          </div>
+          <div class="chart" id="chart"></div>
+        </section>
+      </section>
+
+      <!-- pending -->
+      <section id="view-pending" class="hidden">
+        <div class="pending-toolbar">
+          <div class="pt-left">
+            <svg class="icon"><use href="#icon-alert"></use></svg>
+            <span>มี <strong id="pendingCountLabel">0</strong> แจ้งเตือนที่ยังไม่ได้รับการตรวจสอบ</span>
+          </div>
+          <div class="pt-actions">
+            <button type="button" class="btn btn-ok" id="approveAll">
+              <svg class="icon"><use href="#icon-check"></use></svg> ยืนยันทั้งหมด
+            </button>
+            <button type="button" class="btn btn-bad" id="rejectAll">
+              <svg class="icon"><use href="#icon-x"></use></svg> ไม่อนุญาตทั้งหมด
+            </button>
+          </div>
+        </div>
+        <div class="pending-grid" id="pendingGrid"></div>
+        <div id="pendingEmpty" class="empty hidden">
+          <div class="empty-icon"><svg class="icon"><use href="#icon-check-circle"></use></svg></div>
+          <strong>ตรวจสอบครบแล้ว</strong>
+          <span>ไม่มีแจ้งเตือนที่ค้างอยู่ในพาร์ทิชันนี้</span>
+        </div>
+      </section>
+
+      <!-- history -->
+      <section id="view-history" class="hidden">
+        <div class="history-toolbar">
+          <div class="search-box">
+            <svg class="icon"><use href="#icon-search"></use></svg>
+            <input type="search" id="historySearch" placeholder="ค้นหาชื่อ อีเมล แอป อุปกรณ์ หรือไอพี" autocomplete="off">
+          </div>
+          <div class="filter-group" role="group" aria-label="กรองตามสถานะ">
+            <button type="button" class="filter-chip active" data-filter="all">ทั้งหมด</button>
+            <button type="button" class="filter-chip" data-filter="pending">รอตรวจสอบ</button>
+            <button type="button" class="filter-chip" data-filter="approved">ยืนยันแล้ว</button>
+            <button type="button" class="filter-chip" data-filter="denied">ไม่ใช่ฉัน</button>
+          </div>
+          <select id="appFilter" class="filter-select" aria-label="กรองตามแอป">
+            <option value="all">ทุกแอป</option>
+          </select>
+          <button type="button" class="btn btn-ghost" id="exportCsv">
+            <svg class="icon"><use href="#icon-download"></use></svg> ส่งออก CSV
+          </button>
+        </div>
+
+        <section class="card table-card history-table" style="margin-top:0">
+          <div class="table-head">
+            <div><h3>ประวัติการเข้าสู่ระบบ</h3><p>เรียงจากใหม่ไปเก่า</p></div>
+            <span class="count-pill" id="historyCount">0 รายการ</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>บัญชี</th>
+                  <th>แอป</th>
+                  <th>อุปกรณ์</th>
+                  <th>สถานที่ / เครือข่าย</th>
+                  <th>เวลา</th>
+                  <th>สถานะ</th>
+                  <th style="text-align:right">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+          <div id="historyEmpty" class="empty hidden">
+            <div class="empty-icon"><svg class="icon"><use href="#icon-search"></use></svg></div>
+            <strong>ไม่พบรายการที่ตรงกัน</strong>
+            <span>ลองเปลี่ยนคำค้นหา แอป หรือตัวกรองสถานะ</span>
+          </div>
+          <div class="load-more-wrap hidden" id="loadMoreWrap">
+            <button type="button" class="btn btn-ghost" id="loadMore">โหลดรายการเพิ่ม</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- emails -->
+      <section id="view-emails" class="hidden">
+        <div class="email-toolbar">
+          <div>
+            <h3>อีเมลที่ป้องกัน</h3>
+            <p>แต่ละอีเมลมีพาร์ทิชันแจ้งเตือนและประวัติแยกจากกัน</p>
+          </div>
+          <div class="email-toolbar-actions">
+            <span class="count-pill" id="emailSummary">0 อีเมล</span>
+            <button type="button" class="btn btn-primary" data-action="add-email">
+              <svg class="icon"><use href="#icon-plus"></use></svg> เพิ่มอีเมล
+            </button>
+          </div>
+        </div>
+        <div class="email-grid" id="emailGrid"></div>
+        <div id="emailEmpty" class="empty hidden">
+          <div class="empty-icon"><svg class="icon"><use href="#icon-mail"></use></svg></div>
+          <strong>ยังไม่มีอีเมลที่ป้องกัน</strong>
+          <span>เพิ่มอีเมลเพื่อเริ่มแยกพาร์ทิชันการแจ้งเตือน</span>
+        </div>
+        <div class="email-note">
+          <svg class="icon"><use href="#icon-alert"></use></svg>
+          <span>การลบอีเมลออกจากการป้องกันจะลบแจ้งเตือนและประวัติทั้งหมดของอีเมลนั้นด้วย</span>
+        </div>
+      </section>
+
+      <!-- settings -->
+      <section id="view-settings" class="hidden">
+        <div class="settings-grid">
+          <section class="card settings-card">
+            <h3>การจำลอง</h3>
+            <p class="desc">เปิดให้ระบบสร้างแจ้งเตือนการเข้าสู่ระบบปลอมขึ้นมาเอง เพื่อทดสอบการยืนยันอย่างต่อเนื่อง</p>
+            <div class="setting-row">
+              <div><strong>สร้างแจ้งเตือนอัตโนมัติ</strong><span>สุ่มบัญชีและแอปใหม่ทุก 20 วินาที</span></div>
+              <button type="button" class="switch" id="autoToggle" role="switch" aria-checked="false" aria-label="สร้างแจ้งเตือนอัตโนมัติ"></button>
+            </div>
+            <div class="setting-row">
+              <div><strong>แจ้งเตือนเมื่อมีรายการใหม่</strong><span>แสดงข้อความแจ้งเตือนมุมล่างขวา</span></div>
+              <button type="button" class="switch" id="notifyToggle" role="switch" aria-checked="true" aria-label="แจ้งเตือนเมื่อมีรายการใหม่"></button>
+            </div>
+          </section>
+
+          <section class="card settings-card">
+            <h3>ข้อมูลเดโม</h3>
+            <p class="desc">จัดการแจ้งเตือนทั้งหมดที่เก็บอยู่ในเบราว์เซอร์นี้</p>
+            <div class="setting-row">
+              <div><strong>รีเซ็ตข้อมูลตัวอย่าง</strong><span>คืนค่าแจ้งเตือนตั้งต้น 35 รายการ</span></div>
+              <button type="button" class="btn btn-ghost" data-action="reset-demo">รีเซ็ต</button>
+            </div>
+            <div class="setting-row">
+              <div><strong>ล้างข้อมูลทั้งหมด</strong><span>ลบทุกแจ้งเตือนและเริ่มจากศูนย์</span></div>
+              <button type="button" class="btn btn-bad" data-action="clear-data">
+                <svg class="icon"><use href="#icon-trash"></use></svg> ล้างข้อมูล
+              </button>
+            </div>
+          </section>
+
+          <section class="card settings-card">
+            <h3>บัญชีและเซสชัน</h3>
+            <p class="desc">บัญชีผู้ดูแลระบบสำหรับการสาธิต</p>
+            <div class="account-row">
+              <div class="avatar" style="background:linear-gradient(135deg,#4f8cff,#22d3ee)">ผ</div>
+              <div><strong>ผู้ดูแลระบบ</strong><span>admin · สิทธิ์เต็มในการตรวจสอบ</span></div>
+            </div>
+            <button type="button" class="btn btn-ghost full" data-action="logout">
+              <svg class="icon"><use href="#icon-logout"></use></svg> ออกจากระบบ
+            </button>
+          </section>
+
+          <section class="card settings-card">
+            <h3>เกี่ยวกับเดโม</h3>
+            <p class="desc">ทุกอย่างทำงานในเบราว์เซอร์ ไม่มีการเชื่อมต่อเซิร์ฟเวอร์</p>
+            <ul class="about-list">
+              <li><svg class="icon"><use href="#icon-check"></use></svg> แจ้งเตือนพร้อมชื่อบัญชี แอป อุปกรณ์ และสถานที่</li>
+              <li><svg class="icon"><use href="#icon-check"></use></svg> ยืนยัน “ใช่ฉัน” หรือ “ไม่ใช่ฉัน” พร้อมเหตุผล</li>
+              <li><svg class="icon"><use href="#icon-check"></use></svg> ข้อมูลคงอยู่แม้รีเฟรชหน้าเว็บ</li>
+              <li><svg class="icon"><use href="#icon-check"></use></svg> รีเซ็ตกลับค่าเริ่มต้นได้ทุกเมื่อ</li>
+            </ul>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</section>
+
+<!-- ================= DRAWER ================= -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="injectDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <div>
+      <h3 id="drawerTitle">สร้างแจ้งเตือนเข้าสู่ระบบ</h3>
+      <p>จำลองเหตุการณ์เข้าสู่ระบบเพื่อทดสอบการยืนยัน</p>
+    </div>
+    <button type="button" class="btn-icon" id="closeDrawer" aria-label="ปิด">
+      <svg class="icon"><use href="#icon-x"></use></svg>
+    </button>
+  </div>
+
+  <form id="injectForm" class="drawer-body" novalidate>
+    <div class="fake-banner">
+      <svg class="icon"><use href="#icon-alert"></use></svg>
+      <span>แจ้งเตือนนี้เป็นข้อมูลจำลอง (FAKE) ใช้เพื่อสาธิตเท่านั้น จะถูกเพิ่มเข้าคิวรอตรวจสอบ</span>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="fakeName">ชื่อบัญชี <span class="req">*</span></label>
+        <input type="text" id="fakeName" placeholder="เช่น ณัฐวุฒิ ศรีสมบูรณ์" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="fakeEmail">อีเมลที่ป้องกัน <span class="req">*</span></label>
+        <select id="fakeEmail"></select>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="fakeApp">แอป / บริการที่ถูกเข้าสู่ระบบ</label>
+      <select id="fakeApp"></select>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="fakeDevice">อุปกรณ์</label>
+        <select id="fakeDevice"></select>
+      </div>
+      <div class="form-field">
+        <label for="fakeBrowser">เบราว์เซอร์ / แอป</label>
+        <select id="fakeBrowser"></select>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="fakeLocation">สถานที่ / เครือข่าย</label>
+      <select id="fakeLocation"></select>
+    </div>
+
+    <div class="form-field">
+      <label for="fakeMethod">วิธีที่ใช้เข้าสู่ระบบ</label>
+      <select id="fakeMethod"></select>
+    </div>
+
+    <p class="form-hint">ระบบจะสุ่มไอพีและเวลาเป็นปัจจุบันให้อัตโนมัติ</p>
+  </form>
+
+  <div class="drawer-foot">
+    <button type="button" class="btn btn-ghost" id="randomizeBtn">
+      <svg class="icon"><use href="#icon-refresh"></use></svg> สุ่มข้อมูล
+    </button>
+    <button type="submit" class="btn btn-primary" form="injectForm">
+      <svg class="icon"><use href="#icon-plus"></use></svg> เพิ่มเข้าคิว
+    </button>
+  </div>
+</aside>
+
+<!-- ================= DENY MODAL ================= -->
+<div class="modal-wrap" id="denyModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="denyTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="denyTitle">ยืนยันว่าไม่ใช่คุณ?</h3>
+        <p id="denySub">เลือกเหตุผลประกอบการตรวจสอบ</p>
+      </div>
+      <button type="button" class="btn-icon" id="closeDeny" aria-label="ปิด">
+        <svg class="icon"><use href="#icon-x"></use></svg>
+      </button>
+    </div>
+    <form id="denyForm">
+      <div class="modal-body">
+        <div class="deny-warning">
+          <svg class="icon"><use href="#icon-alert"></use></svg>
+          <span>หากคุณไม่ได้เข้าสู่ระบบจริง บัญชีอาจถูกเข้าถึงโดยไม่ได้รับอนุญาต ควรเปลี่ยนรหัสผ่านและเปิดการยืนยันสองขั้นตอน</span>
+        </div>
+        <div class="reason-list">
+          <label class="reason"><input type="radio" name="denyReason" value="ฉันไม่ได้เข้าสู่ระบบด้วยตัวเอง" checked> ฉันไม่ได้เข้าสู่ระบบด้วยตัวเอง</label>
+          <label class="reason"><input type="radio" name="denyReason" value="อุปกรณ์นี้ไม่คุ้นเคย"> อุปกรณ์นี้ไม่คุ้นเคย</label>
+          <label class="reason"><input type="radio" name="denyReason" value="สถานที่นี้ไม่คุ้นเคย"> สถานที่นี้ไม่คุ้นเคย</label>
+          <label class="reason"><input type="radio" name="denyReason" value="ไม่รู้จักแอปหรือบริการนี้"> ไม่รู้จักแอปหรือบริการนี้</label>
+          <label class="reason"><input type="radio" name="denyReason" value="สงสัยว่าบัญชีถูกเข้าถึง"> สงสัยว่าบัญชีถูกเข้าถึง</label>
+          <label class="reason"><input type="radio" name="denyReason" value="อื่น ๆ"> อื่น ๆ</label>
+        </div>
+        <div class="form-field" style="margin-bottom:0">
+          <label for="denyNote">รายละเอียดเพิ่มเติม</label>
+          <textarea id="denyNote" placeholder="ระบุเหตุผลหรือหมายเหตุ (ไม่บังคับ)"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDeny">ยกเลิก</button>
+        <button type="submit" class="btn btn-bad">
+          <svg class="icon"><use href="#icon-x"></use></svg> ยืนยัน ไม่ใช่ฉัน
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= EMAIL MODAL ================= -->
+<div class="modal-wrap" id="emailModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="emailModalTitle">เพิ่มอีเมลที่ป้องกัน</h3>
+        <p>สร้างพาร์ทิชันใหม่สำหรับอีเมลนี้</p>
+      </div>
+      <button type="button" class="btn-icon" id="closeEmail" aria-label="ปิด">
+        <svg class="icon"><use href="#icon-x"></use></svg>
+      </button>
+    </div>
+    <form id="emailForm" novalidate>
+      <div class="modal-body">
+        <div class="form-field">
+          <label for="accountEmail">อีเมล <span class="req">*</span></label>
+          <input type="email" id="accountEmail" placeholder="name@example.com" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="form-field">
+          <label for="accountName">ชื่อเจ้าของบัญชี</label>
+          <input type="text" id="accountName" placeholder="เช่น สมชาย ใจดี" autocomplete="off">
+        </div>
+        <div class="form-field">
+          <label>แอปที่ผูกกับอีเมลนี้ <span class="req">*</span></label>
+          <div class="app-picker" id="accountApps"></div>
+          <p class="form-hint" style="margin:6px 0 0">เลือกอย่างน้อย 1 แอป ระบบจะแสดงโลโก้แอปนั้นบนอีเมล</p>
+          <button type="button" class="btn btn-ghost btn-sm custom-app-toggle" id="showCustomApp">
+            <svg class="icon"><use href="#icon-plus"></use></svg> แอปอื่น (พิมพ์เอง)
+          </button>
+          <div class="custom-app-form hidden" id="customAppForm">
+            <div class="form-field">
+              <label for="customAppName">ชื่อแอป <span class="req">*</span></label>
+              <input type="text" id="customAppName" placeholder="เช่น Threads, Discord, แอปขององค์กร" autocomplete="off">
+            </div>
+            <div class="form-field">
+              <label for="customAppDomain">เว็บไซต์ (ใช้ดึงโลโก้)</label>
+              <input type="text" id="customAppDomain" placeholder="เช่น threads.net (ไม่บังคับ)" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="custom-app-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="saveCustomApp">
+                <svg class="icon"><use href="#icon-plus"></use></svg> เพิ่มแอปนี้
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="cancelCustomApp">ยกเลิก</button>
+            </div>
+            <p class="form-hint" style="margin:7px 0 0">ถ้าใส่เว็บไซต์ ระบบจะดึงโลโก้จากเว็บนั้น ถ้าไม่พบจะใช้ตัวอักษรย่อแทน</p>
+          </div>
+        </div>
+        <div class="email-form-note">
+          <svg class="icon"><use href="#icon-mail"></use></svg>
+          <span>อีเมลนี้จะแยกแจ้งเตือน ประวัติ และสถิติออกจากอีเมลอื่น</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelEmail">ยกเลิก</button>
+        <button type="submit" class="btn btn-primary">
+          <svg class="icon"><use href="#icon-plus"></use></svg> เพิ่มอีเมล
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= CONFIRM MODAL ================= -->
+<div class="modal-wrap" id="confirmModal">
+  <div class="confirm-modal modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-icon" id="confirmIcon"><svg class="icon"><use href="#icon-alert"></use></svg></div>
+    <h3 id="confirmTitle">ยืนยันการทำรายการ</h3>
+    <p id="confirmText">ดำเนินการต่อหรือไม่</p>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-ghost" id="confirmCancel">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="confirmOk">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const $ = function(id){ return document.getElementById(id); };
+  const qs = function(sel, root){ return (root || document).querySelector(sel); };
+  const qsa = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  const ICON = function(name, extra){
+    return '<svg class="icon ' + (extra || '') + '" aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
+  };
+
+  const STORAGE_KEY = 'loginwatch_demo_v2';
+  const AUTH_KEY = 'loginwatch_auth_v2';
+  const AUTO_INTERVAL = 20000;
+
+  const APPS = [
+    {id:'gmail', name:'Gmail', short:'M', from:'#ea4335', to:'#fbbc05'},
+    {id:'facebook', name:'Facebook', short:'f', from:'#1877f2', to:'#0b5ed7'},
+    {id:'instagram', name:'Instagram', short:'IG', from:'#f58529', to:'#dd2a7b'},
+    {id:'line', name:'LINE', short:'L', from:'#06c755', to:'#039b43'},
+    {id:'x', name:'X', short:'X', from:'#475569', to:'#0f172a'},
+    {id:'tiktok', name:'TikTok', short:'TT', from:'#22d3ee', to:'#fe2c55'},
+    {id:'github', name:'GitHub', short:'GH', from:'#8b5cf6', to:'#24292f'},
+    {id:'netflix', name:'Netflix', short:'N', from:'#e50914', to:'#7f1d1d'},
+    {id:'shopee', name:'Shopee', short:'S', from:'#ee4d2d', to:'#b91c1c'},
+    {id:'zoom', name:'Zoom', short:'Z', from:'#2d8cff', to:'#1d4ed8'},
+    {id:'microsoft', name:'Microsoft', short:'MS', from:'#f8fafc', to:'#e2e8f0', barFrom:'#00a4ef', barTo:'#7fba00'},
+    {id:'canva', name:'Canva', short:'C', from:'#00c4cc', to:'#7d2ae8'}
+  ];
+
+const APP_LOGOS = {
+    gmail: "<path fill=\"currentColor\" d=\"M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z\"/>",
+    facebook: "<path fill=\"currentColor\" d=\"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z\"/>",
+    instagram: "<path fill=\"currentColor\" d=\"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077\"/>",
+    line: "<path fill=\"currentColor\" d=\"M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314\"/>",
+    x: "<path fill=\"currentColor\" d=\"M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z\"/>",
+    tiktok: "<path fill=\"currentColor\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"/>",
+    github: "<path fill=\"currentColor\" d=\"M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12\"/>",
+    netflix: "<path fill=\"currentColor\" d=\"m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z\"/>",
+    shopee: "<path fill=\"currentColor\" d=\"M15.9414 17.9633c.229-1.879-.981-3.077-4.1758-4.0969-1.548-.528-2.277-1.22-2.26-2.1719.065-1.056 1.048-1.825 2.352-1.85a5.2898 5.2898 0 0 1 2.8838.89c.116.072.197.06.263-.039.09-.145.315-.494.39-.62.051-.081.061-.187-.068-.281-.185-.1369-.704-.4149-.983-.5319a6.4697 6.4697 0 0 0-2.5118-.514c-1.909.008-3.4129 1.215-3.5389 2.826-.082 1.1629.494 2.1078 1.73 2.8278.262.152 1.6799.716 2.2438.892 1.774.552 2.695 1.5419 2.478 2.6969-.197 1.047-1.299 1.7239-2.818 1.7439-1.2039-.046-2.2878-.537-3.1278-1.19l-.141-.11c-.104-.08-.218-.075-.287.03-.05.077-.376.547-.458.67-.077.108-.035.168.045.234.35.293.817.613 1.134.775a6.7097 6.7097 0 0 0 2.8289.727 4.9048 4.9048 0 0 0 2.0759-.354c1.095-.465 1.8029-1.394 1.9449-2.554zM11.9986 1.4009c-2.068 0-3.7539 1.95-3.8329 4.3899h7.6657c-.08-2.44-1.765-4.3899-3.8328-4.3899zm7.8516 22.5981-.08.001-15.7843-.002c-1.074-.04-1.863-.91-1.971-1.991l-.01-.195L1.298 6.2858a.459.459 0 0 1 .45-.494h4.9748C6.8448 2.568 9.1607 0 11.9996 0c2.8388 0 5.1537 2.5689 5.2757 5.7898h4.9678a.459.459 0 0 1 .458.483l-.773 15.5883-.007.131c-.094 1.094-.979 1.9769-2.0709 2.0059z\"/>",
+    zoom: "<path fill=\"currentColor\" d=\"M5.033 14.649H.743a.74.74 0 0 1-.686-.458.74.74 0 0 1 .16-.808L3.19 10.41H1.06A1.06 1.06 0 0 1 0 9.35h3.957c.301 0 .57.18.686.458a.74.74 0 0 1-.161.808L1.51 13.59h2.464c.585 0 1.06.475 1.06 1.06zM24 11.338c0-1.14-.927-2.066-2.066-2.066-.61 0-1.158.265-1.537.686a2.061 2.061 0 0 0-1.536-.686c-1.14 0-2.066.926-2.066 2.066v3.311a1.06 1.06 0 0 0 1.06-1.06v-2.251a1.004 1.004 0 0 1 2.013 0v2.251c0 .586.474 1.06 1.06 1.06v-3.311a1.004 1.004 0 0 1 2.012 0v2.251c0 .586.475 1.06 1.06 1.06zM16.265 12a2.728 2.728 0 1 1-5.457 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0zm-4.82 0a2.728 2.728 0 1 1-5.458 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0z\"/>",
+    canva: "<path fill=\"currentColor\" d=\"M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zM6.962 7.68c.754 0 1.337.549 1.405 1.2.069.583-.171 1.097-.822 1.406-.343.171-.48.172-.549.069-.034-.069 0-.137.069-.206.617-.514.617-.926.548-1.508-.034-.378-.308-.618-.583-.618-1.2 0-2.914 2.674-2.674 4.629.103.754.549 1.646 1.509 1.646.308 0 .65-.103.96-.24.5-.264.799-.47 1.097-.8-.073-.885.704-2.046 1.851-2.046.515 0 .926.205.96.583.068.514-.377.582-.514.582s-.378-.034-.378-.17c-.034-.138.309-.07.275-.378-.035-.206-.24-.274-.446-.274-.72 0-1.131.994-1.029 1.611.035.275.172.549.447.549.205 0 .514-.31.617-.755.068-.308.343-.514.583-.514.102 0 .17.034.205.171v.138c-.034.137-.137.548-.102.651 0 .069.034.171.17.171.092 0 .436-.18.777-.459.117-.59.253-1.298.253-1.357.034-.24.137-.48.617-.48.103 0 .171.034.205.171v.138l-.136.617c.445-.583 1.097-.994 1.508-.994.172 0 .309.102.309.274 0 .103 0 .274-.069.446-.137.377-.309.96-.412 1.474 0 .137.035.274.207.274.171 0 .685-.206 1.096-.754l.007-.004c-.002-.068-.007-.134-.007-.202 0-.411.035-.754.104-.994.068-.274.411-.514.617-.514.103 0 .205.069.205.171 0 .035 0 .103-.034.137-.137.446-.24.857-.24 1.269 0 .24.034.582.102.788 0 .034.035.069.07.069.068 0 .548-.445.89-1.028-.308-.206-.48-.549-.48-.96 0-.72.446-1.097.858-1.097.343 0 .617.24.617.72 0 .308-.103.65-.274.96h.102a.77.77 0 0 0 .584-.24.293.293 0 0 1 .134-.117c.335-.425.83-.74 1.41-.74.48 0 .924.205.959.582.068.515-.378.618-.515.618l-.002-.002c-.138 0-.377-.035-.377-.172 0-.137.309-.068.274-.376-.034-.206-.24-.275-.446-.275-.686 0-1.13.891-1.028 1.611.034.275.171.583.445.583.206 0 .515-.308.652-.754.068-.274.343-.514.583-.514.103 0 .17.034.205.171 0 .069 0 .206-.137.652-.17.308-.171.48-.137.617.034.274.171.48.309.583.034.034.068.102.068.102 0 .069-.034.138-.137.138-.034 0-.068 0-.103-.035-.514-.205-.72-.548-.789-.891-.205.24-.445.377-.72.377-.445 0-.89-.411-.96-.926a1.609 1.609 0 0 1 .075-.649c-.203.13-.422.203-.623.203h-.17c-.447.652-.927 1.098-1.27 1.303a.896.896 0 0 1-.377.104c-.068 0-.171-.035-.205-.104-.095-.152-.156-.392-.193-.667-.481.527-1.145.805-1.453.805-.343 0-.548-.206-.582-.55v-.376c.102-.754.377-1.2.377-1.337a.074.074 0 0 0-.069-.07c-.24 0-1.028.824-1.166 1.373l-.103.445c-.068.309-.377.515-.582.515-.103 0-.172-.035-.206-.172v-.137l.046-.233c-.435.31-.87.508-1.075.508-.308 0-.48-.172-.514-.412-.206.274-.445.412-.754.412-.352 0-.696-.24-.862-.593-.244.275-.523.553-.852.764-.48.309-1.028.549-1.68.549-.582 0-1.097-.309-1.371-.583-.412-.377-.651-.96-.686-1.509-.205-1.68.823-3.84 2.4-4.8.378-.205.755-.343 1.132-.343zm9.77 3.291c-.104 0-.172.172-.172.343 0 .274.137.583.309.755a1.74 1.74 0 0 0 .102-.583c0-.343-.137-.515-.24-.515z\"/>",
+    microsoft: "<rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"#f35325\"/><rect x=\"12\" y=\"1\" width=\"10\" height=\"10\" fill=\"#81bc06\"/><rect x=\"1\" y=\"12\" width=\"10\" height=\"10\" fill=\"#05a6f0\"/><rect x=\"12\" y=\"12\" width=\"10\" height=\"10\" fill=\"#ffba08\"/>",
+  };
+
+  const ACCOUNTS = [
+    {name:'ณัฐวุฒิ ศรีสมบูรณ์', email:'nattawut.s@demo.mail'},
+    {name:'พิมพ์ชนก วงศ์สว่าง', email:'pimchanok.w@demo.mail'},
+    {name:'ธนกร อินทรีย์', email:'thanakorn.i@demo.mail'},
+    {name:'อารยา เจริญสุข', email:'araya.c@demo.mail'},
+    {name:'กิตติศักดิ์ พูลทรัพย์', email:'kittisak.p@demo.mail'},
+    {name:'ศุภลักษณ์ ธีรภาพ', email:'suphalak.t@demo.mail'},
+    {name:'วีรภัทร สุขใจ', email:'weerapat.s@demo.mail'},
+    {name:'นภัสสร มีสุข', email:'naphatsorn.m@demo.mail'},
+    {name:'ชัยวัฒน์ บุญมา', email:'chaiwat.b@demo.mail'},
+    {name:'รุ่งนภา แสงทอง', email:'rungnapa.s@demo.mail'},
+    {name:'ปริญญา กล้าหาญ', email:'parinya.k@demo.mail'},
+    {name:'สิริพร ใจดี', email:'siriporn.j@demo.mail'},
+    {name:'อนุชา พงษ์ไพร', email:'anucha.p@demo.mail'},
+    {name:'เมธาวี ทรัพย์เจริญ', email:'methawee.t@demo.mail'},
+    {name:'ภูริณัฐ ชาติไทย', email:'purinat.c@demo.mail'},
+    {name:'ลลิตา ดวงแก้ว', email:'lalita.d@demo.mail'}
+  ];
+
+  const DEVICES = [
+    'Windows 11','Windows 10','macOS Sonoma','macOS Sequoia','iPhone 15 Pro',
+    'iPhone 14','iPad Air','Samsung Galaxy S24','Xiaomi 14','Linux (Ubuntu)','Chromebook'
+  ];
+  const BROWSERS = [
+    'Chrome','Microsoft Edge','Safari','Firefox','แอป iOS','แอป Android','แอปเดสก์ท็อป'
+  ];
+  const LOCATIONS = [
+    'กรุงเทพฯ ประเทศไทย','นนทบุรี ประเทศไทย','เชียงใหม่ ประเทศไทย','ชลบุรี ประเทศไทย',
+    'ภูเก็ต ประเทศไทย','สิงคโปร์','ฮานอย เวียดนาม','โตเกียว ญี่ปุ่น','โซล เกาหลีใต้',
+    'แคลิฟอร์เนีย สหรัฐฯ','แฟรงก์เฟิร์ต เยอรมนี','ซิดนีย์ ออสเตรเลีย'
+  ];
+  const METHODS = [
+    'รหัสผ่าน','Google','Facebook','OTP ทาง SMS','Face ID','Touch ID','SSO องค์กร','Recovery code'
+  ];
+  const DENY_REASONS = [
+    'ฉันไม่ได้เข้าสู่ระบบด้วยตัวเอง','อุปกรณ์นี้ไม่คุ้นเคย','สถานที่นี้ไม่คุ้นเคย',
+    'ไม่รู้จักแอปหรือบริการนี้','สงสัยว่าบัญชีถูกเข้าถึง'
+  ];
+  const DEFAULT_FORM = {
+    name: 'manassanankhumyaito',
+    email: 'manassanun270752@gmail.com',
+    app: 'instagram',
+    device: 'Xiaomi 14',
+    browser: 'Chrome',
+    location: 'กรุงเทพฯ ประเทศไทย',
+    method: 'Google'
+  };
+
+  const state = {
+    auth: false,
+    records: [],
+    accounts: [],
+    customApps: [],
+    emailFilter: 'all',
+    view: 'overview',
+    filter: 'all',
+    appFilter: 'all',
+    search: '',
+    historyLimit: 10,
+    settings: {auto:false, notify:true},
+    clockTimer: null,
+    autoTimer: null,
+    denyId: null,
+    confirmResolve: null,
+    lastFocus: null
+  };
+
+  /* ---------- helpers ---------- */
+  function esc(value){
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  }
+  function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
+  function randomIp(){
+    return '10.' + (20 + Math.floor(Math.random()*20)) + '.' +
+      (Math.floor(Math.random()*200) + 10) + '.' + (Math.floor(Math.random()*240) + 2);
+  }
+  function uid(){
+    return 'login_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7);
+  }
+  function allApps(){
+    return APPS.concat(state.customApps);
+  }
+  function appById(id){
+    return allApps().find(function(app){ return app.id === id; }) || APPS[0];
+  }
+  function accountByEmail(email){
+    return state.accounts.find(function(account){ return account.email === email; }) || null;
+  }
+  function scopedRecords(){
+    if (state.emailFilter === 'all') return state.records;
+    return state.records.filter(function(record){ return record.email === state.emailFilter; });
+  }
+  function protectedAccounts(){
+    return state.accounts.filter(function(account){ return account.protected !== false; });
+  }
+  function appLogoMarkup(appOrId){
+    const app = typeof appOrId === 'string' ? appById(appOrId) : appOrId;
+    if (app.logoUrl) {
+      return '<img class="app-logo app-logo-img" src="' + esc(app.logoUrl) + '" alt="" loading="lazy" data-fallback="' + esc(app.short) + '" onerror="this.parentNode.textContent=this.dataset.fallback">';
+    }
+    const mark = APP_LOGOS[app.id];
+    if (!mark) return esc(app.short);
+    const viewBox = app.id === 'microsoft' ? '0 0 23 23' : '0 0 24 24';
+    return '<svg class="app-logo" viewBox="' + viewBox + '" aria-hidden="true" focusable="false">' + mark + '</svg>';
+  }
+  function appIcon(appOrId, size){
+    const app = typeof appOrId === 'string' ? appById(appOrId) : appOrId;
+    return '<span class="app-icon ' + (size || '') + '" aria-hidden="true" style="background:linear-gradient(135deg,' +
+      app.from + ',' + app.to + ')">' + appLogoMarkup(app) + '</span>';
+  }
+  function isAbroad(record){
+    return record.location.indexOf('ประเทศไทย') === -1;
+  }
+  function startOfDay(date){
+    const d = new Date(date || Date.now());
+    d.setHours(0,0,0,0);
+    return d.getTime();
+  }
+  function isSameDay(a, b){
+    const x = new Date(a), y = new Date(b);
+    return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+  }
+  function isToday(value){ return isSameDay(value, Date.now()); }
+  function isYesterday(value){ return isSameDay(value, Date.now() - 86400000); }
+  function sortNewest(records){
+    return records.slice().sort(function(a,b){ return new Date(b.time) - new Date(a.time); });
+  }
+  function timeFmt(value){
+    return new Intl.DateTimeFormat('th-TH-u-nu-latn', {hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date(value));
+  }
+  function dateShort(value){
+    return new Intl.DateTimeFormat('th-TH-u-nu-latn', {day:'numeric', month:'short'}).format(new Date(value));
+  }
+  function weekdayShort(value){
+    return new Intl.DateTimeFormat('th-TH', {weekday:'short'}).format(value);
+  }
+  function fullDate(){
+    return new Intl.DateTimeFormat('th-TH', {weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(new Date());
+  }
+  function relative(value){
+    if (!value) return 'ไม่ระบุ';
+    const diff = Math.floor((Date.now() - new Date(value).getTime()) / 60000);
+    if (diff < 1) return 'เมื่อสักครู่';
+    if (diff < 60) return diff + ' นาทีที่แล้ว';
+    if (diff < 1440) return Math.floor(diff / 60) + ' ชั่วโมงที่แล้ว';
+    if (diff < 2880) return 'เมื่อวาน';
+    return Math.floor(diff / 1440) + ' วันที่แล้ว';
+  }
+  function statusMeta(status){
+    if (status === 'approved') return {label:'ยืนยันแล้ว', cls:'approved'};
+    if (status === 'denied') return {label:'ไม่ใช่ฉัน', cls:'denied'};
+    return {label:'รอตรวจสอบ', cls:'pending'};
+  }
+  function avatar(name){
+    const source = String(name || '?').trim();
+    const initial = Array.from(source)[0] || '?';
+    const palettes = [
+      ['#4f8cff','#22d3ee'], ['#8b5cf6','#ec4899'], ['#f59e0b','#ef4444'],
+      ['#10b981','#14b8a6'], ['#6366f1','#06b6d4'], ['#f43f5e','#fb923c'],
+      ['#0ea5e9','#818cf8'], ['#84cc16','#14b8a6']
+    ];
+    let hash = 0;
+    for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) >>> 0;
+    const pair = palettes[hash % palettes.length];
+    return '<div class="avatar" style="background:linear-gradient(135deg,' + pair[0] + ',' + pair[1] + ')">' + esc(initial) + '</div>';
+  }
+  function statusChip(record, withReason){
+    const meta = statusMeta(record.status);
+    let extra = '';
+    if (withReason && record.status === 'denied' && record.denyReason) {
+      extra = '<span class="deny-note" title="' + esc(record.denyReason) + '">' + esc(record.denyReason) + '</span>';
+    }
+    return '<span class="chip ' + meta.cls + '"><i class="chip-dot"></i>' + meta.label + '</span>' + extra;
+  }
+
+  /* ---------- seed ---------- */
+  function buildDefaultAccounts(){
+    const accounts = [];
+    const seen = {};
+    function add(email, name, apps){
+      if (!email || seen[email]) return;
+      seen[email] = true;
+      accounts.push({
+        email: email,
+        name: name || email.split('@')[0],
+        apps: apps || [],
+        protected: true,
+        createdAt: new Date().toISOString()
+      });
+    }
+    add(DEFAULT_FORM.email, DEFAULT_FORM.name, [DEFAULT_FORM.app]);
+    ACCOUNTS.forEach(function(account){ add(account.email, account.name, []); });
+    return accounts;
+  }
+
+  function validAppIds(ids){
+    if (!Array.isArray(ids)) return [];
+    const out = [];
+    ids.forEach(function(id){
+      if (allApps().some(function(app){ return app.id === id; }) && out.indexOf(id) === -1) out.push(id);
+    });
+    return out;
+  }
+
+  function syncAccountApps(){
+    state.accounts.forEach(function(account){
+      let apps = validAppIds(account.apps);
+      if (!apps.length) {
+        apps = [];
+        state.records.forEach(function(record){
+          if (record.email === account.email && apps.indexOf(record.app) === -1) apps.push(record.app);
+        });
+      }
+      if (!apps.length) apps = [DEFAULT_FORM.app];
+      account.apps = apps;
+    });
+  }
+
+  const CUSTOM_PALETTE = [
+    ['#4f8cff','#22d3ee'], ['#8b5cf6','#ec4899'], ['#f59e0b','#ef4444'],
+    ['#10b981','#14b8a6'], ['#6366f1','#06b6d4'], ['#f43f5e','#fb923c'],
+    ['#0ea5e9','#818cf8'], ['#84cc16','#14b8a6']
+  ];
+  function colorPairFor(name){
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    return CUSTOM_PALETTE[hash % CUSTOM_PALETTE.length];
+  }
+  function shortName(name){
+    const chars = Array.from(String(name || '')).filter(function(ch){ return /[A-Za-z0-9\u0E00-\u0E7F]/.test(ch); });
+    return (chars.slice(0,2).join('') || '?').toUpperCase();
+  }
+  function extractDomain(value){
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    try {
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+      return url.hostname.replace(/^www\./i, '').toLowerCase();
+    } catch (err) {
+      return '';
+    }
+  }
+  function safeLogoUrl(value){
+    const url = String(value || '').trim();
+    if (/^https?:\/\//i.test(url) || /^data:image\//i.test(url)) return url;
+    return '';
+  }
+  function normalizeCustomApps(list){
+    const out = [];
+    const seen = {};
+    (Array.isArray(list) ? list : []).forEach(function(item){
+      if (!item || !item.name || !item.id) return;
+      const id = String(item.id);
+      if (APPS.some(function(app){ return app.id === id; }) || seen[id]) return;
+      seen[id] = true;
+      const name = String(item.name).slice(0, 40);
+      const pair = colorPairFor(name);
+      out.push({
+        id: id,
+        name: name,
+        short: shortName(name),
+        from: item.from || pair[0],
+        to: item.to || pair[1],
+        barFrom: item.barFrom || item.from || pair[0],
+        barTo: item.barTo || item.to || pair[1],
+        logoUrl: safeLogoUrl(item.logoUrl || ''),
+        domain: String(item.domain || ''),
+        custom: true
+      });
+    });
+    return out;
+  }
+  function makeCustomAppId(name){
+    const base = String(name || '').toLowerCase()
+      .replace(/[^a-z0-9\u0E00-\u0E7F]+/g, '-')
+      .replace(/^-+|-+$/g, '').slice(0, 22) || 'app';
+    let id = 'custom_' + base;
+    let n = 1;
+    while (allApps().some(function(app){ return app.id === id; })) {
+      n++;
+      id = 'custom_' + base + '_' + n;
+    }
+    return id;
+  }
+
+  function buildSeed(){
+    const records = [];
+    const plan = [[6,4],[5,4],[4,3],[3,5],[2,4],[1,6],[0,9]];
+    let k = 0;
+
+    plan.forEach(function(entry){
+      const daysAgo = entry[0];
+      const count = entry[1];
+      for (let i = 0; i < count; i++) {
+        const account = ACCOUNTS[k % ACCOUNTS.length];
+        const app = APPS[k % APPS.length];
+        k++;
+        let when;
+        if (daysAgo === 0) {
+          const elapsedToday = Math.max(0, Date.now() - startOfDay());
+          const span = Math.max(5000, Math.min(6 * 60 * 60000, elapsedToday - 15000));
+          const fraction = i >= 5
+            ? (0.05 + (8 - i) * 0.07)
+            : (0.55 + i * 0.08);
+          when = new Date(Date.now() - Math.round(span * fraction));
+        } else {
+          when = new Date();
+          when.setHours(0,0,0,0);
+          when.setDate(when.getDate() - daysAgo);
+          when.setHours(9 + ((i * 2 + k) % 9), (i * 17 + k * 7) % 60, 0, 0);
+        }
+
+        let status = 'approved';
+        if (i === 2) status = 'denied';
+        if (daysAgo === 0) {
+          if (i >= 5) status = 'pending';
+          else if (i === 1 || i === 4) status = 'denied';
+          else status = 'approved';
+        }
+
+        const record = {
+          id: 'seed_' + daysAgo + '_' + i,
+          name: account.name,
+          email: account.email,
+          app: app.id,
+          device: DEVICES[(k + i * 3) % DEVICES.length],
+          browser: BROWSERS[(k * 2 + i) % BROWSERS.length],
+          location: LOCATIONS[(k * 3 + i) % LOCATIONS.length],
+          ip: randomIp(),
+          method: METHODS[(k + i * 2) % METHODS.length],
+          time: when.toISOString(),
+          status: status,
+          decidedAt: null,
+          decidedBy: null,
+          denyReason: ''
+        };
+
+        if (status !== 'pending') {
+          let decided = when.getTime() + (3 + (i % 7)) * 60000;
+          if (decided > Date.now() - 30000) decided = Date.now() - 45000;
+          record.decidedAt = new Date(decided).toISOString();
+          record.decidedBy = 'ผู้ดูแลระบบ';
+          if (status === 'denied') record.denyReason = DENY_REASONS[i % DENY_REASONS.length];
+        }
+        records.push(record);
+      }
+    });
+    return records;
+  }
+
+  function persist(){
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        records: state.records,
+        accounts: state.accounts,
+        customApps: state.customApps,
+        settings: state.settings
+      }));
+    } catch (err) {}
+  }
+
+  function hydrate(){
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (err) { saved = null; }
+    if (saved && Array.isArray(saved.records)) {
+      state.records = saved.records;
+      state.settings = Object.assign({auto:false, notify:true}, saved.settings || {});
+      state.customApps = normalizeCustomApps(saved.customApps);
+      state.accounts = Array.isArray(saved.accounts) ? saved.accounts : buildDefaultAccounts();
+      if (!Array.isArray(saved.accounts)) persist();
+    } else {
+      state.customApps = [];
+      state.accounts = buildDefaultAccounts();
+      state.records = buildSeed();
+      persist();
+    }
+
+    // Keep a partition for every email that already has history.
+    state.records.forEach(function(record){
+      if (!accountByEmail(record.email)) {
+        state.accounts.push({
+          email: record.email,
+          name: record.name || record.email.split('@')[0],
+          protected: true,
+          createdAt: new Date().toISOString()
+        });
+      }
+    });
+    state.accounts = state.accounts.map(function(account){
+      return Object.assign({}, account, {protected: account.protected !== false});
+    });
+    syncAccountApps();
+    persist();
+  }
+
+  function makeRandomRecord(preferredEmail){
+    let account;
+    if (preferredEmail) {
+      account = accountByEmail(preferredEmail);
+      if (!account || account.protected === false) return null;
+    } else {
+      const pool = protectedAccounts();
+      if (!pool.length) return null;
+      account = pick(pool);
+    }
+    const app = appById(pick(accountApps(account)));
+    return {
+      id: uid(),
+      name: account.name,
+      email: account.email,
+      app: app.id,
+      device: pick(DEVICES),
+      browser: pick(BROWSERS),
+      location: pick(LOCATIONS),
+      ip: randomIp(),
+      method: pick(METHODS),
+      time: new Date().toISOString(),
+      status: 'pending',
+      decidedAt: null,
+      decidedBy: null,
+      denyReason: ''
+    };
+  }
+
+  /* ---------- toasts ---------- */
+  function toast(message, type){
+    const kind = type || 'info';
+    const iconName = kind === 'success' ? 'check-circle' : (kind === 'danger' ? 'x-circle' : 'bell');
+    const wrap = $('toasts');
+    if (wrap.children.length >= 3) wrap.removeChild(wrap.firstElementChild);
+    const el = document.createElement('div');
+    el.className = 'toast ' + kind;
+    el.innerHTML =
+      '<span class="toast-icon">' + ICON(iconName) + '</span>' +
+      '<div class="toast-text">' + esc(message) + '</div>' +
+      '<button type="button" class="toast-close" aria-label="ปิดการแจ้งเตือน">' + ICON('x') + '</button>';
+    wrap.appendChild(el);
+    requestAnimationFrame(function(){ el.classList.add('show'); });
+    let removed = false;
+    function remove(){
+      if (removed) return;
+      removed = true;
+      el.classList.remove('show');
+      setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+    }
+    el.querySelector('.toast-close').addEventListener('click', remove);
+    setTimeout(remove, 4300);
+  }
+
+  /* ---------- login ---------- */
+  function showLoginError(show){
+    $('loginError').classList.toggle('show', !!show);
+    if (show) {
+      const card = $('loginCard');
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+    }
+  }
+
+  function enterApp(animate){
+    state.auth = true;
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    renderAll();
+    tickClock();
+    if (state.settings.auto) startAuto();
+    if (animate) {
+      const content = qs('.content');
+      content.style.animation = 'none';
+      void content.offsetWidth;
+      content.style.animation = 'fadeUp .45s ease both';
+    }
+  }
+
+  function leaveApp(){
+    state.auth = false;
+    stopAuto();
+    closeDrawer();
+    closeDeny();
+    closeEmailModal();
+    finishConfirm(false);
+    closeNotif();
+    closeSidebar();
+    document.body.classList.remove('lock');
+    $('appView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+    $('loginPass').value = '';
+    $('loginPass').type = 'password';
+    $('togglePass').innerHTML = ICON('eye');
+    $('togglePass').setAttribute('aria-label', 'แสดงรหัสผ่าน');
+    showLoginError(false);
+    try { sessionStorage.removeItem(AUTH_KEY); } catch (err) {}
+    setTimeout(function(){ $('loginUser').focus(); }, 50);
+  }
+
+  function attemptLogin(username, password){
+    return username === 'admin' && password === '1234';
+  }
+
+  function handleLoginSubmit(event){
+    event.preventDefault();
+    if ($('loginBtn').disabled) return;
+    const user = $('loginUser').value.trim();
+    const pass = $('loginPass').value;
+    const btn = $('loginBtn');
+    const original = btn.innerHTML;
+
+    showLoginError(false);
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> กำลังตรวจสอบ...';
+
+    setTimeout(function(){
+      btn.disabled = false;
+      btn.innerHTML = original;
+      if (attemptLogin(user, pass)) {
+        try { sessionStorage.setItem(AUTH_KEY, '1'); } catch (err) {}
+        enterApp(true);
+        toast('ยินดีต้อนรับ ผู้ดูแลระบบ', 'success');
+      } else {
+        showLoginError(true);
+        $('loginPass').focus();
+        $('loginPass').select();
+      }
+    }, 650);
+  }
+
+  /* ---------- clock ---------- */
+  function tickClock(){
+    const text = new Intl.DateTimeFormat('th-TH-u-nu-latn', {
+      hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
+    }).format(new Date());
+    const el = $('clockTime');
+    if (el) el.textContent = text;
+  }
+
+  /* ---------- views ---------- */
+  const VIEW_TITLES = {
+    overview:'ภาพรวมการแจ้งเตือน',
+    pending:'รอตรวจสอบ',
+    history:'ประวัติการเข้าสู่ระบบ',
+    emails:'อีเมลที่ป้องกัน',
+    settings:'ตั้งค่า'
+  };
+
+  function setView(view){
+    if (!state.auth) return;
+    state.view = view;
+    qsa('.nav-item').forEach(function(btn){
+      btn.classList.toggle('active', btn.dataset.view === view);
+    });
+    ['overview','pending','history','emails','settings'].forEach(function(name){
+      $('view-' + name).classList.toggle('hidden', name !== view);
+    });
+    $('scopeBar').classList.toggle('hidden', view === 'emails' || view === 'settings');
+    closeNotif();
+    closeSidebar();
+    renderAll();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function updateHeader(){
+    const records = scopedRecords();
+    const pending = records.filter(function(r){ return r.status === 'pending'; });
+    const scopedAccount = state.emailFilter !== 'all' ? accountByEmail(state.emailFilter) : null;
+    const allPaused = state.accounts.length > 0 && protectedAccounts().length === 0;
+    const paused = (scopedAccount && scopedAccount.protected === false) || (!scopedAccount && allPaused);
+    $('pageTitle').textContent = VIEW_TITLES[state.view];
+    let sub = '';
+    if (state.view === 'overview') {
+      if (paused) {
+        sub = fullDate() + ' · ' + (state.emailFilter === 'all' ? 'หยุดรับแจ้งเตือนทั้งหมด' : state.emailFilter + ' · หยุดป้องกัน');
+      } else {
+        const scopeText = state.emailFilter === 'all' ? '' : ' · ' + state.emailFilter;
+        sub = fullDate() + scopeText + ' · ' + (pending.length ? pending.length + ' แจ้งเตือนรอตรวจสอบ' : 'ตรวจสอบครบแล้ว');
+      }
+    } else if (state.view === 'pending') {
+      if (paused) sub = state.emailFilter === 'all' ? 'หยุดรับแจ้งเตือนทั้งหมดอยู่ · เปิดได้ที่หน้าอีเมลที่ป้องกัน' : 'อีเมลนี้หยุดการป้องกันอยู่ · เปิดได้ที่หน้าอีเมลที่ป้องกัน';
+      else sub = pending.length ? 'มีแจ้งเตือนรอตรวจสอบ ' + pending.length + ' รายการ' : 'ไม่มีแจ้งเตือนที่ค้างอยู่';
+    } else if (state.view === 'history') {
+      sub = 'ทั้งหมด ' + records.length + ' รายการ · ตรวจสอบย้อนหลังได้';
+    } else if (state.view === 'emails') {
+      sub = 'แยกพาร์ทิชันการแจ้งเตือนตามอีเมล';
+    } else {
+      sub = 'จัดการข้อมูลตัวอย่างและการจำลอง';
+    }
+    $('pageSub').textContent = sub;
+  }
+
+  /* ---------- stats & chart ---------- */
+  function trendInfo(today, yesterday, positiveIsGood){
+    if (!yesterday) {
+      return {text: today ? 'เริ่มมีข้อมูลวันนี้' : 'ยังไม่มีข้อมูล', tone:'neutral'};
+    }
+    const diff = Math.round(((today - yesterday) / yesterday) * 100);
+    if (diff === 0) return {text:'เท่ากับเมื่อวาน', tone:'neutral'};
+    const up = diff > 0;
+    let tone = 'neutral';
+    if (positiveIsGood === true) tone = up ? 'good' : 'bad';
+    else if (positiveIsGood === false) tone = up ? 'bad' : 'good';
+    return {text:(up ? '+' : '') + diff + '% จากเมื่อวาน', tone:tone};
+  }
+
+  function renderStats(){
+    const records = scopedRecords();
+    const today = records.filter(function(r){ return isToday(r.time); });
+    const yesterday = records.filter(function(r){ return isYesterday(r.time); });
+    const pending = records.filter(function(r){ return r.status === 'pending'; });
+    const approvedToday = today.filter(function(r){ return r.status === 'approved'; }).length;
+    const deniedToday = today.filter(function(r){ return r.status === 'denied'; }).length;
+    const approvedYes = yesterday.filter(function(r){ return r.status === 'approved'; }).length;
+    const deniedYes = yesterday.filter(function(r){ return r.status === 'denied'; }).length;
+    const appsToday = new Set(today.map(function(r){ return r.app; })).size;
+
+    $('statPending').textContent = pending.length;
+    $('statApproved').textContent = approvedToday;
+    $('statDenied').textContent = deniedToday;
+    $('statTotal').textContent = today.length;
+
+    $('trendPending').textContent = pending.length ? 'ต้องยืนยันตัวตน' : 'ตรวจสอบครบแล้ว';
+    $('trendPending').className = 'stat-trend ' + (pending.length ? 'neutral' : 'good');
+
+    const approvedTrend = trendInfo(approvedToday, approvedYes, true);
+    const deniedTrend = trendInfo(deniedToday, deniedYes, false);
+
+    $('trendApproved').textContent = approvedTrend.text;
+    $('trendApproved').className = 'stat-trend ' + approvedTrend.tone;
+    $('trendDenied').textContent = deniedTrend.text;
+    $('trendDenied').className = 'stat-trend ' + deniedTrend.tone;
+    $('trendTotal').textContent = today.length ? 'จาก ' + appsToday + ' แอปที่แตกต่าง' : 'ยังไม่มีข้อมูล';
+    $('trendTotal').className = 'stat-trend neutral';
+  }
+
+  function renderChart(){
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setHours(0,0,0,0);
+      d.setDate(d.getDate() - i);
+      days.push(d);
+    }
+    const data = days.map(function(day){
+      const onDay = scopedRecords().filter(function(r){ return isSameDay(r.time, day); });
+      return {
+        day: day,
+        approved: onDay.filter(function(r){ return r.status === 'approved'; }).length,
+        denied: onDay.filter(function(r){ return r.status === 'denied'; }).length
+      };
+    });
+    const max = Math.max.apply(null, [1].concat(data.map(function(d){ return d.approved + d.denied; })));
+
+    $('chart').innerHTML = data.map(function(item, index){
+      const ah = item.approved ? Math.max(4, Math.round(item.approved / max * 100)) : 0;
+      const dh = item.denied ? Math.max(4, Math.round(item.denied / max * 100)) : 0;
+      const label = index === data.length - 1 ? 'วันนี้' : weekdayShort(item.day);
+      const title = dateShort(item.day) + ' · ยืนยัน ' + item.approved + ' · ไม่ใช่ฉัน ' + item.denied;
+      return '<div class="chart-col">' +
+        '<div class="chart-bars" title="' + esc(title) + '">' +
+          '<div class="bar approved" style="height:' + ah + '%"></div>' +
+          '<div class="bar denied" style="height:' + dh + '%"></div>' +
+        '</div>' +
+        '<span class="chart-label' + (index === data.length - 1 ? ' today' : '') + '">' + esc(label) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ---------- builders ---------- */
+  function alertCard(record){
+    const app = appById(record.app);
+    const pending = record.status === 'pending';
+    const appName = esc(app.name);
+    const meta = [
+      '<span>' + ICON('device') + esc(record.device) + ' · ' + esc(record.browser) + '</span>',
+      '<span>' + ICON('pin') + esc(record.location) + '</span>',
+      '<span>' + ICON('globe') + esc(record.ip) + '</span>',
+      '<span>' + ICON('key') + esc(record.method) + '</span>',
+      isAbroad(record) ? '<span class="meta-warn">ต่างประเทศ</span>' : ''
+    ].join('');
+
+    let footer;
+    if (pending) {
+      footer =
+        '<div class="alert-note">' + ICON('alert') +
+          '<span>ถ้าคุณไม่ได้เป็นคนเข้าสู่ระบบ ให้กด “ไม่ใช่ฉัน” ทันที</span>' +
+        '</div>' +
+        '<div class="alert-actions">' +
+          '<button type="button" class="btn btn-ok" data-action="approve" data-id="' + esc(record.id) + '">' +
+            ICON('check') + ' ใช่ ฉันเอง</button>' +
+          '<button type="button" class="btn btn-bad" data-action="deny" data-id="' + esc(record.id) + '">' +
+            ICON('x') + ' ไม่ใช่ฉัน</button>' +
+        '</div>';
+    } else {
+      const decision = record.status === 'approved' ? 'ยืนยันว่าเป็นคุณ' : 'รายงานว่าไม่ใช่คุณ';
+      footer =
+        '<div class="decided-line">' +
+          '<span>' + decision + ' · ' + esc(relative(record.decidedAt || record.time)) + '</span>' +
+          '<button type="button" class="link" data-action="reopen" data-id="' + esc(record.id) + '">เปลี่ยนคำตอบ</button>' +
+        '</div>';
+    }
+
+    return '<article class="alert-card ' + (pending ? 'is-pending' : '') + '">' +
+      '<div class="alert-head">' +
+        appIcon(app) +
+        '<div class="alert-app">' +
+          '<strong>' + appName + '</strong>' +
+          '<span>แจ้งเตือนความปลอดภัย · ' + esc(relative(record.time)) + '</span>' +
+        '</div>' +
+        statusChip(record, false) +
+      '</div>' +
+      '<div class="alert-title">' +
+        '<h4>มีคนเข้าสู่ระบบ ' + appName + ' ของคุณ</h4>' +
+        '<p>' + esc(record.email) + '</p>' +
+      '</div>' +
+      '<div class="alert-meta">' + meta + '</div>' +
+      footer +
+    '</article>';
+  }
+
+  function queueItem(record){
+    const app = appById(record.app);
+    return '<article class="queue-item">' +
+      '<div class="qi-top">' + appIcon(app, 'sm') +
+        '<div class="qi-id"><strong>' + esc(app.name) + '</strong><span>' + esc(record.email) + '</span></div>' +
+        '<span class="queue-time">' + esc(relative(record.time)) + '</span>' +
+      '</div>' +
+      '<div class="qi-meta">' +
+        '<span>' + ICON('device') + esc(record.device) + '</span>' +
+        '<span>' + ICON('pin') + esc(record.location) + '</span>' +
+      '</div>' +
+      '<div class="qi-actions">' +
+        '<button type="button" class="btn btn-ok" data-action="approve" data-id="' + esc(record.id) + '">' +
+          ICON('check') + ' ใช่ ฉันเอง</button>' +
+        '<button type="button" class="btn btn-bad" data-action="deny" data-id="' + esc(record.id) + '">' +
+          ICON('x') + ' ไม่ใช่ฉัน</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function tableRow(record){
+    const app = appById(record.app);
+    const time = isToday(record.time)
+      ? 'วันนี้ ' + timeFmt(record.time)
+      : dateShort(record.time) + ' ' + timeFmt(record.time);
+    let actions;
+    if (record.status === 'pending') {
+      actions = '<div class="row-actions">' +
+        '<button type="button" class="btn btn-ok btn-xs" data-action="approve" data-id="' + esc(record.id) + '" title="ใช่ ฉันเอง" aria-label="ใช่ ฉันเอง">' + ICON('check') + '</button>' +
+        '<button type="button" class="btn btn-bad btn-xs" data-action="deny" data-id="' + esc(record.id) + '" title="ไม่ใช่ฉัน" aria-label="ไม่ใช่ฉัน">' + ICON('x') + '</button>' +
+      '</div>';
+    } else {
+      actions = '<div class="row-actions">' +
+        '<span class="decided-label">ตรวจสอบแล้ว</span>' +
+        '<button type="button" class="btn btn-ghost btn-xs" data-action="reopen" data-id="' + esc(record.id) + '" title="เปลี่ยนคำตอบ" aria-label="เปลี่ยนคำตอบ">' + ICON('undo') + '</button>' +
+      '</div>';
+    }
+    return '<tr>' +
+      '<td><div class="user-cell">' + avatar(record.name) +
+        '<div><strong>' + esc(record.name) + '</strong><small>' + esc(record.email) + '</small></div>' +
+      '</div></td>' +
+      '<td><div class="app-cell">' + appIcon(app, 'xs') +
+        '<div><strong>' + esc(app.name) + '</strong><small>วิธี: ' + esc(record.method) + '</small></div>' +
+      '</div></td>' +
+      '<td><div class="device-cell"><span>' + esc(record.device) + '</span><small>' + esc(record.browser) + '</small></div></td>' +
+      '<td><div class="device-cell"><span>' + esc(record.location) + '</span><small>' + esc(record.ip) + '</small></div></td>' +
+      '<td><div class="time-cell"><span>' + esc(time) + ' น.</span><small>' + esc(relative(record.time)) + '</small></div></td>' +
+      '<td>' + statusChip(record, true) + '</td>' +
+      '<td class="actions-cell">' + actions + '</td>' +
+    '</tr>';
+  }
+
+  /* ---------- renders ---------- */
+  function renderAlertFeed(){
+    const records = sortNewest(scopedRecords()).slice(0, 3);
+    $('alertFeed').innerHTML = records.map(alertCard).join('');
+    $('feedEmpty').classList.toggle('hidden', records.length > 0);
+    const total = scopedRecords().length;
+    $('feedSub').textContent = total
+      ? 'แสดง ' + records.length + ' จาก ' + total + ' รายการ'
+      : 'ความเคลื่อนไหวล่าสุดของบัญชี';
+  }
+
+  function renderQueue(){
+    const allPending = scopedRecords().filter(function(r){ return r.status === 'pending'; });
+    const pending = sortNewest(allPending).slice(0, 3);
+    $('queueCount').textContent = allPending.length;
+    $('queueInjectCta').classList.toggle('hidden', allPending.length === 0 || !protectedAccounts().length);
+    const box = $('queueList');
+    if (!pending.length) {
+      box.innerHTML = '<div class="queue-empty">' +
+        '<div class="empty-icon">' + ICON('check-circle') + '</div>' +
+        '<strong>ตรวจสอบครบแล้ว</strong>' +
+        '<span>ไม่มีแจ้งเตือนที่รอการยืนยัน</span>' +
+      '</div>';
+      return;
+    }
+    box.innerHTML = pending.map(queueItem).join('');
+  }
+
+  function renderAppSummary(){
+    const today = scopedRecords().filter(function(r){ return isToday(r.time); });
+    const counts = allApps().map(function(app){
+      return {app:app, count:today.filter(function(r){ return r.app === app.id; }).length};
+    }).filter(function(item){ return item.count > 0; }).sort(function(a,b){ return b.count - a.count; }).slice(0, 5);
+
+    if (!counts.length) {
+      $('appSummary').innerHTML = '<div class="apps-empty">ยังไม่มีการเข้าสู่ระบบวันนี้</div>';
+      return;
+    }
+    const max = counts[0].count;
+    $('appSummary').innerHTML = counts.map(function(item){
+      const pct = Math.max(8, Math.round(item.count / max * 100));
+      return '<button type="button" class="app-row" data-action="filter-app" data-app="' + esc(item.app.id) + '" title="ดูประวัติของ ' + esc(item.app.name) + '">' +
+        appIcon(item.app, 'xs') +
+        '<div class="app-row-main">' +
+          '<div class="app-row-head"><strong>' + esc(item.app.name) + '</strong><span>' + item.count + ' ครั้ง</span></div>' +
+          '<div class="mini-bar"><i style="width:' + pct + '%;background:linear-gradient(90deg,' + (item.app.barFrom || item.app.from) + ',' + (item.app.barTo || item.app.to) + ')"></i></div>' +
+        '</div>' +
+      '</button>';
+    }).join('');
+  }
+
+  function filteredHistory(){
+    const term = state.search.trim().toLowerCase();
+    return sortNewest(scopedRecords()).filter(function(r){
+      if (state.filter !== 'all' && r.status !== state.filter) return false;
+      if (state.appFilter !== 'all' && r.app !== state.appFilter) return false;
+      if (!term) return true;
+      const app = appById(r.app);
+      const haystack = [r.name, r.email, app.name, r.device, r.browser, r.location, r.ip, r.method, statusMeta(r.status).label, r.denyReason]
+        .join(' ').toLowerCase();
+      return haystack.indexOf(term) !== -1;
+    });
+  }
+
+  function renderHistory(){
+    const list = filteredHistory();
+    const shown = list.slice(0, state.historyLimit);
+    $('historyBody').innerHTML = shown.map(tableRow).join('');
+    $('historyEmpty').classList.toggle('hidden', list.length > 0);
+    $('historyCount').textContent = list.length + ' รายการ';
+    $('loadMoreWrap').classList.toggle('hidden', list.length <= state.historyLimit);
+    qsa('.filter-chip').forEach(function(btn){
+      const active = btn.dataset.filter === state.filter;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    $('appFilter').value = state.appFilter;
+  }
+
+  function renderPending(){
+    const pending = sortNewest(scopedRecords().filter(function(r){ return r.status === 'pending'; }));
+    $('pendingGrid').innerHTML = pending.map(alertCard).join('');
+    $('pendingEmpty').classList.toggle('hidden', pending.length > 0);
+    $('pendingCountLabel').textContent = pending.length;
+    $('approveAll').disabled = pending.length === 0;
+    $('rejectAll').disabled = pending.length === 0;
+  }
+
+  function renderBadges(){
+    const pending = scopedRecords().filter(function(r){ return r.status === 'pending'; });
+    const nav = $('navPending');
+    nav.textContent = pending.length;
+    nav.classList.toggle('hidden', pending.length === 0);
+    $('notifDot').classList.toggle('hidden', pending.length === 0);
+    $('notifCount').textContent = pending.length;
+  }
+
+  function renderNotifs(){
+    const pending = sortNewest(scopedRecords().filter(function(r){ return r.status === 'pending'; })).slice(0, 4);
+    const box = $('notifList');
+    if (!pending.length) {
+      box.innerHTML = '<div class="notif-empty">ไม่มีแจ้งเตือนที่รอตรวจสอบ</div>';
+      return;
+    }
+    box.innerHTML = pending.map(function(record){
+      const app = appById(record.app);
+      return '<button type="button" class="notif-item" data-action="go-pending">' +
+        appIcon(app, 'sm') +
+        '<div class="notif-copy"><strong>มีคนเข้าสู่ระบบ ' + esc(app.name) + '</strong><small>' + esc(record.email) + ' · ' + esc(relative(record.time)) + '</small></div>' +
+        '<span class="chip pending" style="padding:2px 7px;font-size:.6rem">รอ</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderEmailScope(){
+    if (state.emailFilter !== 'all' && !accountByEmail(state.emailFilter)) state.emailFilter = 'all';
+    const box = $('emailScope');
+    const options = ['<option value="all">ทุกอีเมล (' + state.records.length + ')</option>'];
+    state.accounts.forEach(function(account){
+      const count = state.records.filter(function(r){ return r.email === account.email; }).length;
+      const paused = account.protected === false ? ' · หยุด' : '';
+      options.push('<option value="' + esc(account.email) + '">' + esc(account.email) + ' (' + count + ')' + paused + '</option>');
+    });
+    box.innerHTML = options.join('');
+    box.value = state.emailFilter;
+
+    const current = accountByEmail(state.emailFilter);
+    const allPaused = state.accounts.length > 0 && protectedAccounts().length === 0;
+    const paused = current && current.protected === false;
+    $('scopeStatus').textContent = current
+      ? (paused ? 'หยุดป้องกัน' : 'กำลังป้องกัน')
+      : (allPaused ? 'หยุดรับทั้งหมด' : 'ทุกพาร์ทิชัน');
+    $('scopeStatus').className = 'scope-status' + (paused || (!current && allPaused) ? ' paused' : '');
+    $('scopeStatus').title = current ? current.name : '';
+    const records = scopedRecords();
+    const pending = records.filter(function(r){ return r.status === 'pending'; }).length;
+    $('scopeCount').textContent = records.length + ' แจ้งเตือน · ' + pending + ' รอตรวจสอบ';
+  }
+
+  function emailCard(account){
+    const records = state.records.filter(function(r){ return r.email === account.email; });
+    const today = records.filter(function(r){ return isToday(r.time); });
+    const pending = records.filter(function(r){ return r.status === 'pending'; });
+    const denied = records.filter(function(r){ return r.status === 'denied'; });
+    const latest = sortNewest(records)[0];
+    const active = account.protected !== false;
+    const linked = accountApps(account).map(function(id){ return appById(id); });
+    return '<article class="email-card card">' +
+      '<div class="email-head">' + avatar(account.name) +
+        '<div class="email-id"><strong>' + esc(account.name) + '</strong><span>' + esc(account.email) + '</span></div>' +
+        '<span class="chip ' + (active ? 'approved' : 'paused') + '"><i class="chip-dot"></i>' + (active ? 'กำลังป้องกัน' : 'หยุดป้องกัน') + '</span>' +
+      '</div>' +
+      '<div class="email-apps"><span class="email-apps-label">ผูกกับ</span>' +
+        linked.map(function(app){
+          return '<span class="linked-app" title="' + esc(app.name) + '">' + appIcon(app, 'xs') + esc(app.name) + '</span>';
+        }).join('') +
+      '</div>' +
+      '<div class="email-stats">' +
+        '<div class="email-stat"><strong>' + today.length + '</strong><span>วันนี้</span></div>' +
+        '<div class="email-stat"><strong>' + pending.length + '</strong><span>รอตรวจสอบ</span></div>' +
+        '<div class="email-stat"><strong>' + denied.length + '</strong><span>ไม่ใช่ฉัน</span></div>' +
+      '</div>' +
+      '<div class="email-protect">' +
+        '<div><strong>การป้องกัน</strong><span>' + (active ? 'รับแจ้งเตือนใหม่ตามปกติ' : 'หยุดรับแจ้งเตือนใหม่') + '</span></div>' +
+        '<button type="button" class="switch" data-action="toggle-protection" data-email="' + esc(account.email) + '" role="switch" aria-checked="' + (active ? 'true' : 'false') + '" aria-label="เปิดหรือปิดการป้องกัน ' + esc(account.email) + '"></button>' +
+      '</div>' +
+      '<div class="email-last">' + ICON('clock') +
+        (latest ? 'เข้าสู่ระบบล่าสุด ' + esc(relative(latest.time)) : 'ยังไม่มีการเข้าสู่ระบบ') +
+      '</div>' +
+      '<div class="email-actions">' +
+        '<button type="button" class="btn btn-ghost" data-action="scope-email" data-email="' + esc(account.email) + '">' +
+          ICON('activity') + ' ดูอีเมลนี้</button>' +
+        '<button type="button" class="btn btn-bad" data-action="delete-email" data-email="' + esc(account.email) + '" title="ลบออกจากการป้องกัน">' +
+          ICON('trash') + ' ลบออกจากการป้องกัน</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderEmails(){
+    const total = state.accounts.length;
+    const active = protectedAccounts().length;
+    $('emailSummary').textContent = total + ' อีเมล · ' + active + ' เปิดป้องกัน';
+    $('emailGrid').innerHTML = state.accounts.map(emailCard).join('');
+    $('emailEmpty').classList.toggle('hidden', total > 0);
+  }
+
+  function renderSettings(){
+    $('autoToggle').setAttribute('aria-checked', state.settings.auto ? 'true' : 'false');
+    $('notifyToggle').setAttribute('aria-checked', state.settings.notify ? 'true' : 'false');
+  }
+
+  function renderAll(){
+    if (!state.auth) return;
+    updateHeader();
+    renderStats();
+    renderChart();
+    renderAlertFeed();
+    renderQueue();
+    renderAppSummary();
+    renderPending();
+    renderHistory();
+    renderBadges();
+    renderNotifs();
+    renderEmailScope();
+    renderEmails();
+    renderSettings();
+  }
+
+  /* ---------- decisions ---------- */
+  function approveOne(id){
+    const record = state.records.find(function(r){ return r.id === id; });
+    if (!record || record.status !== 'pending') return;
+    const app = appById(record.app);
+    record.status = 'approved';
+    record.decidedAt = new Date().toISOString();
+    record.decidedBy = 'ผู้ดูแลระบบ';
+    record.denyReason = '';
+    persist();
+    renderAll();
+    toast('ยืนยันว่าเป็นคุณ — ' + app.name + ' · ' + record.email, 'success');
+  }
+
+  function reopenOne(id){
+    const record = state.records.find(function(r){ return r.id === id; });
+    if (!record || record.status === 'pending') return;
+    record.status = 'pending';
+    record.decidedAt = null;
+    record.decidedBy = null;
+    record.denyReason = '';
+    persist();
+    renderAll();
+    toast('เปลี่ยนสถานะเป็นรอตรวจสอบแล้ว', 'info');
+  }
+
+  function openDeny(id){
+    const record = state.records.find(function(r){ return r.id === id; });
+    if (!record || record.status !== 'pending') return;
+    const app = appById(record.app);
+    state.denyId = id;
+    state.lastFocus = document.activeElement;
+    $('denySub').textContent = app.name + ' · ' + record.email;
+    $('denyNote').value = '';
+    const first = qs('input[name="denyReason"]', $('denyForm'));
+    if (first) first.checked = true;
+    $('denyModal').classList.add('open');
+    syncLock();
+    setTimeout(function(){ if (first) first.focus(); }, 60);
+  }
+
+  function closeDeny(){
+    $('denyModal').classList.remove('open');
+    state.denyId = null;
+    syncLock();
+    restoreFocus();
+  }
+
+  function submitDeny(event){
+    event.preventDefault();
+    const record = state.records.find(function(r){ return r.id === state.denyId; });
+    if (!record) { closeDeny(); return; }
+    const selected = qs('input[name="denyReason"]:checked', $('denyForm'));
+    const reason = selected ? selected.value : 'ไม่ระบุเหตุผล';
+    const note = $('denyNote').value.trim();
+    if (reason === 'อื่น ๆ' && !note) {
+      toast('กรุณาระบุเหตุผลเพิ่มเติมในช่องรายละเอียด', 'danger');
+      $('denyNote').focus();
+      return;
+    }
+    const app = appById(record.app);
+    record.status = 'denied';
+    record.decidedAt = new Date().toISOString();
+    record.decidedBy = 'ผู้ดูแลระบบ';
+    record.denyReason = note ? reason + ' — ' + note : reason;
+    persist();
+    closeDeny();
+    renderAll();
+    toast('บันทึกว่าไม่ใช่คุณ — ' + app.name + ' · ควรเปลี่ยนรหัสผ่านบัญชีนี้', 'danger');
+  }
+
+  function approveAll(){
+    const pending = scopedRecords().filter(function(r){ return r.status === 'pending'; });
+    if (!pending.length) return;
+    askConfirm({
+      title:'ยืนยันทั้งหมด ' + pending.length + ' รายการ?',
+      text:'ทุกแจ้งเตือนจะถูกบันทึกว่า “ใช่ ฉันเอง” และย้ายออกจากคิวรอตรวจสอบ',
+      okText:'ยืนยันทั้งหมด',
+      tone:'normal'
+    }).then(function(ok){
+      if (!ok) return;
+      const now = new Date().toISOString();
+      pending.forEach(function(record){
+        record.status = 'approved';
+        record.decidedAt = now;
+        record.decidedBy = 'ผู้ดูแลระบบ';
+        record.denyReason = '';
+      });
+      persist();
+      renderAll();
+      toast('ยืนยันแจ้งเตือนทั้งหมด ' + pending.length + ' รายการแล้ว', 'success');
+    });
+  }
+
+  function rejectAll(){
+    const pending = scopedRecords().filter(function(r){ return r.status === 'pending'; });
+    if (!pending.length) return;
+    askConfirm({
+      title:'ไม่อนุญาตทั้งหมด ' + pending.length + ' รายการ?',
+      text:'ทุกแจ้งเตือนในคิวจะถูกบันทึกว่า “ไม่ใช่ฉัน” และย้ายออกจากคิวรอตรวจสอบ',
+      okText:'ไม่อนุญาตทั้งหมด',
+      tone:'danger',
+      icon:'x-circle'
+    }).then(function(ok){
+      if (!ok) return;
+      const now = new Date().toISOString();
+      pending.forEach(function(record){
+        record.status = 'denied';
+        record.decidedAt = now;
+        record.decidedBy = 'ผู้ดูแลระบบ';
+        record.denyReason = 'ไม่อนุญาตทั้งหมดโดยผู้ดูแลระบบ';
+      });
+      persist();
+      renderAll();
+      toast('ไม่อนุญาตแจ้งเตือนทั้งหมด ' + pending.length + ' รายการแล้ว', 'danger');
+    });
+  }
+
+  /* ---------- drawer ---------- */
+  function fillSelect(id, options){
+    $(id).innerHTML = options.map(function(value){
+      return '<option value="' + esc(value) + '">' + esc(value) + '</option>';
+    }).join('');
+  }
+
+  function fillApps(){
+    const filter = $('appFilter');
+    filter.innerHTML = '<option value="all">ทุกแอป</option>' + allApps().map(function(app){
+      return '<option value="' + esc(app.id) + '">' + esc(app.name) + '</option>';
+    }).join('');
+  }
+
+  function fillAccountAppPicker(selectedIds){
+    const selected = Array.isArray(selectedIds) ? selectedIds : [DEFAULT_FORM.app];
+    $('accountApps').innerHTML = allApps().map(function(app){
+      const checked = selected.indexOf(app.id) !== -1 ? ' checked' : '';
+      return '<label class="app-pick">' +
+        '<input type="checkbox" name="accountApps" value="' + esc(app.id) + '"' + checked + '>' +
+        '<span class="app-pick-inner">' + appIcon(app, 'xs') + '<span class="app-pick-name">' + esc(app.name) + '</span></span>' +
+      '</label>';
+    }).join('');
+  }
+
+  function addCustomApp(){
+    const name = $('customAppName').value.trim();
+    if (!name) {
+      toast('กรุณากรอกชื่อแอป', 'danger');
+      $('customAppName').focus();
+      return;
+    }
+    if (allApps().some(function(app){ return app.name.toLowerCase() === name.toLowerCase(); })) {
+      toast('มีแอปชื่อนี้อยู่แล้ว', 'danger');
+      $('customAppName').focus();
+      return;
+    }
+    const domain = extractDomain($('customAppDomain').value);
+    const pair = colorPairFor(name);
+    const app = {
+      id: makeCustomAppId(name),
+      name: name.slice(0, 40),
+      short: shortName(name),
+      from: pair[0],
+      to: pair[1],
+      barFrom: pair[0],
+      barTo: pair[1],
+      logoUrl: domain ? 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(domain) : '',
+      domain: domain,
+      custom: true
+    };
+    const selected = qsa('#accountApps input:checked').map(function(input){ return input.value; });
+    state.customApps.push(app);
+    selected.push(app.id);
+    persist();
+    fillAccountAppPicker(selected);
+    fillApps();
+    renderAll();
+    $('customAppName').value = '';
+    $('customAppDomain').value = '';
+    $('customAppForm').classList.add('hidden');
+    toast('เพิ่มแอป ' + app.name + ' แล้ว' + (domain ? ' · ดึงโลโก้จาก ' + domain : ''), 'success');
+  }
+
+  function accountApps(account){
+    let apps = validAppIds(account && account.apps);
+    if (!apps.length) apps = [DEFAULT_FORM.app];
+    return apps;
+  }
+
+  function syncFakeAppOptions(){
+    const select = $('fakeApp');
+    const account = accountByEmail($('fakeEmail').value);
+    if (!account) {
+      select.innerHTML = '<option value="">ยังไม่มีแอปที่ผูก</option>';
+      select.disabled = true;
+      return;
+    }
+    const apps = accountApps(account);
+    const previous = select.value;
+    select.disabled = false;
+    select.innerHTML = apps.map(function(id){
+      const app = appById(id);
+      return '<option value="' + esc(id) + '">' + esc(app.name) + '</option>';
+    }).join('');
+    select.value = apps.indexOf(previous) !== -1 ? previous : apps[0];
+  }
+
+  function fillEmailSelect(){
+    const select = $('fakeEmail');
+    const previous = select.value;
+    const active = protectedAccounts();
+    if (!active.length) {
+      select.innerHTML = '<option value="">ยังไม่มีอีเมลที่เปิดป้องกัน</option>';
+      select.disabled = true;
+      syncFakeAppOptions();
+      return;
+    }
+    select.disabled = false;
+    select.innerHTML = active.map(function(account){
+      return '<option value="' + esc(account.email) + '">' + esc(account.email) + '</option>';
+    }).join('');
+    if (active.some(function(account){ return account.email === previous; })) select.value = previous;
+    else if (active.some(function(account){ return account.email === DEFAULT_FORM.email; })) select.value = DEFAULT_FORM.email;
+    else select.value = active[0].email;
+    syncFakeAppOptions();
+  }
+
+  function randomizeForm(){
+    const active = protectedAccounts();
+    if (!active.length) {
+      fillEmailSelect();
+      return;
+    }
+    const account = pick(active);
+    $('fakeName').value = account.name;
+    $('fakeEmail').value = account.email;
+    syncFakeAppOptions();
+    let apps = accountApps(account);
+    $('fakeApp').value = pick(apps);
+    $('fakeDevice').value = pick(DEVICES);
+    $('fakeBrowser').value = pick(BROWSERS);
+    $('fakeLocation').value = pick(LOCATIONS);
+    $('fakeMethod').value = pick(METHODS);
+  }
+
+  function applyDefaultForm(){
+    let account = accountByEmail(DEFAULT_FORM.email);
+    if (!account || account.protected === false) account = protectedAccounts()[0] || null;
+    $('fakeName').value = account ? account.name : '';
+    $('fakeEmail').value = account ? account.email : '';
+    syncFakeAppOptions();
+    if (account) {
+      const apps = accountApps(account);
+      $('fakeApp').value = apps.indexOf(DEFAULT_FORM.app) !== -1 ? DEFAULT_FORM.app : apps[0];
+    }
+    $('fakeDevice').value = DEFAULT_FORM.device;
+    $('fakeBrowser').value = DEFAULT_FORM.browser;
+    $('fakeLocation').value = DEFAULT_FORM.location;
+    $('fakeMethod').value = DEFAULT_FORM.method;
+  }
+
+  function openDrawer(){
+    if (!protectedAccounts().length) {
+      toast(state.accounts.length ? 'อีเมลทั้งหมดปิดการป้องกันอยู่ กรุณาเปิดก่อน' : 'ยังไม่มีอีเมลที่ป้องกัน กรุณาเพิ่มอีเมลก่อน', 'danger');
+      setView('emails');
+      if (!state.accounts.length) openEmailModal();
+      return;
+    }
+    state.lastFocus = document.activeElement;
+    if (!$('fakeName').value.trim()) applyDefaultForm();
+    $('injectDrawer').classList.add('open');
+    $('overlay').classList.add('open');
+    syncLock();
+    setTimeout(function(){ $('fakeName').focus(); $('fakeName').select(); }, 120);
+  }
+
+  function closeDrawer(){
+    $('injectDrawer').classList.remove('open');
+    $('overlay').classList.remove('open');
+    syncLock();
+    restoreFocus();
+  }
+
+  function submitInject(event){
+    event.preventDefault();
+    const name = $('fakeName').value.trim();
+    const email = $('fakeEmail').value.trim();
+    const account = accountByEmail(email);
+    if (!account || account.protected === false) {
+      toast('อีเมลนี้ไม่ได้เปิดการป้องกัน กรุณาเลือกอีเมลอื่น', 'danger');
+      closeDrawer();
+      setView('emails');
+      return;
+    }
+    if (!name) {
+      toast('กรุณากรอกชื่อบัญชี', 'danger');
+      $('fakeName').focus();
+      return;
+    }
+    const appId = $('fakeApp').value;
+    if (!appId || accountApps(account).indexOf(appId) === -1) {
+      toast('แอปนี้ไม่ได้ผูกกับอีเมลที่เลือก กรุณาเลือกแอปที่ผูกไว้', 'danger');
+      $('fakeApp').focus();
+      return;
+    }
+    const app = appById(appId);
+    const record = {
+      id: uid(),
+      name: name,
+      email: email,
+      app: app.id,
+      device: $('fakeDevice').value,
+      browser: $('fakeBrowser').value,
+      location: $('fakeLocation').value,
+      method: $('fakeMethod').value,
+      ip: randomIp(),
+      time: new Date().toISOString(),
+      status: 'pending',
+      decidedAt: null,
+      decidedBy: null,
+      denyReason: ''
+    };
+    state.records.unshift(record);
+    state.emailFilter = email;
+    persist();
+    closeDrawer();
+    setView('pending');
+    toast('เพิ่มแจ้งเตือน ' + app.name + ' ของ ' + name + ' แล้ว', 'info');
+    applyDefaultForm();
+  }
+
+  /* ---------- email partitions ---------- */
+  function openEmailModal(){
+    state.lastFocus = document.activeElement;
+    $('emailForm').reset();
+    $('customAppForm').classList.add('hidden');
+    fillAccountAppPicker();
+    $('emailModal').classList.add('open');
+    syncLock();
+    setTimeout(function(){ $('accountEmail').focus(); }, 60);
+  }
+
+  function closeEmailModal(){
+    $('emailModal').classList.remove('open');
+    syncLock();
+    restoreFocus();
+  }
+
+  function submitEmailForm(event){
+    event.preventDefault();
+    const email = $('accountEmail').value.trim().toLowerCase();
+    const name = $('accountName').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast('กรุณากรอกอีเมลให้ถูกต้อง', 'danger');
+      $('accountEmail').focus();
+      return;
+    }
+    if (state.accounts.some(function(account){ return account.email.toLowerCase() === email; })) {
+      toast('อีเมลนี้ถูกเพิ่มไว้แล้ว', 'danger');
+      $('accountEmail').focus();
+      return;
+    }
+    const apps = qsa('input[name="accountApps"]:checked').map(function(input){ return input.value; });
+    if (!apps.length) {
+      toast('กรุณาเลือกอย่างน้อย 1 แอปที่ผูกกับอีเมลนี้', 'danger');
+      return;
+    }
+    const account = {
+      email: email,
+      name: name || email.split('@')[0],
+      apps: validAppIds(apps),
+      protected: true,
+      createdAt: new Date().toISOString()
+    };
+    state.accounts.unshift(account);
+    state.emailFilter = email;
+    persist();
+    fillEmailSelect();
+    $('fakeEmail').value = email;
+    $('fakeName').value = account.name;
+    syncFakeAppOptions();
+    $('fakeApp').value = account.apps[0];
+    closeEmailModal();
+    setView('emails');
+    toast('เพิ่มอีเมล ' + email + ' เข้าพาร์ทิชันแล้ว', 'success');
+  }
+
+  function deleteEmail(email){
+    const account = accountByEmail(email);
+    if (!account) return;
+    const count = state.records.filter(function(record){ return record.email === email; }).length;
+    askConfirm({
+      title:'ลบอีเมลออกจากการป้องกัน?',
+      text:'อีเมล ' + email + ' และแจ้งเตือน ' + count + ' รายการของอีเมลนี้จะถูกลบถาวร',
+      okText:'ลบออกจากการป้องกัน',
+      tone:'danger'
+    }).then(function(ok){
+      if (!ok) return;
+      const wasSelected = $('fakeEmail').value === email;
+      state.accounts = state.accounts.filter(function(item){ return item.email !== email; });
+      state.records = state.records.filter(function(record){ return record.email !== email; });
+      if (state.emailFilter === email) state.emailFilter = 'all';
+      persist();
+      fillEmailSelect();
+      if (wasSelected || !$('fakeEmail').value) applyDefaultForm();
+      renderAll();
+      toast('ลบ ' + email + ' ออกจากการป้องกันแล้ว', 'danger');
+    });
+  }
+
+  function toggleProtection(email){
+    const account = accountByEmail(email);
+    if (!account) return;
+    const enable = account.protected === false;
+    const wasSelected = $('fakeEmail').value === email;
+    account.protected = enable;
+    persist();
+    fillEmailSelect();
+    if (wasSelected) {
+      const selected = accountByEmail($('fakeEmail').value);
+      if (selected) $('fakeName').value = selected.name;
+      else applyDefaultForm();
+    }
+    let message = (enable ? 'เปิด' : 'หยุด') + 'การป้องกัน ' + email + ' แล้ว';
+    if (!enable && state.settings.auto && (state.emailFilter === email || !protectedAccounts().length)) {
+      stopAuto();
+      state.settings.auto = false;
+      persist();
+      message += ' · ปิดการจำลองอัตโนมัติ';
+    }
+    renderAll();
+    toast(message, enable ? 'success' : 'info');
+  }
+
+  /* ---------- confirm / overlays ---------- */
+  function askConfirm(options){
+    return new Promise(function(resolve){
+      state.confirmResolve = resolve;
+      $('confirmTitle').textContent = options.title;
+      $('confirmText').textContent = options.text;
+      $('confirmOk').textContent = options.okText || 'ยืนยัน';
+      $('confirmOk').className = 'btn ' + (options.tone === 'danger' ? 'btn-bad' : 'btn-primary');
+      const icon = $('confirmIcon');
+      icon.classList.toggle('danger', options.tone === 'danger');
+      icon.innerHTML = ICON(options.icon || (options.tone === 'danger' ? 'trash' : 'alert'));
+      $('confirmModal').classList.add('open');
+      syncLock();
+      setTimeout(function(){ $('confirmOk').focus(); }, 60);
+    });
+  }
+
+  function finishConfirm(value){
+    if (!state.confirmResolve) {
+      $('confirmModal').classList.remove('open');
+      syncLock();
+      return;
+    }
+    const resolve = state.confirmResolve;
+    state.confirmResolve = null;
+    $('confirmModal').classList.remove('open');
+    syncLock();
+    restoreFocus();
+    resolve(value);
+  }
+
+  function restoreFocus(){
+    if (state.lastFocus && document.contains(state.lastFocus) && typeof state.lastFocus.focus === 'function') {
+      try { state.lastFocus.focus(); } catch (err) {}
+    }
+    state.lastFocus = null;
+  }
+
+  function syncLock(){
+    const open = qs('.drawer.open') || qs('.modal-wrap.open') || qs('.sidebar.open');
+    document.body.classList.toggle('lock', !!open);
+  }
+
+  function closeNotif(){
+    $('notifPanel').classList.add('hidden');
+    $('notifBtn').setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleNotif(){
+    const hidden = $('notifPanel').classList.contains('hidden');
+    $('notifPanel').classList.toggle('hidden', !hidden);
+    $('notifBtn').setAttribute('aria-expanded', hidden ? 'true' : 'false');
+  }
+
+  function closeSidebar(){
+    $('sidebar').classList.remove('open');
+    $('sidebarBackdrop').classList.remove('show');
+    syncLock();
+  }
+
+  function openSidebar(){
+    $('sidebar').classList.add('open');
+    $('sidebarBackdrop').classList.add('show');
+    syncLock();
+  }
+
+  /* ---------- auto ---------- */
+  function startAuto(){
+    if (state.autoTimer) return;
+    state.autoTimer = setInterval(function(){
+      const scoped = state.emailFilter !== 'all' ? state.emailFilter : null;
+      const record = makeRandomRecord(scoped);
+      if (!record) {
+        stopAuto();
+        state.settings.auto = false;
+        persist();
+        renderSettings();
+        toast('ไม่มีอีเมลที่ป้องกันอยู่ จึงหยุดการจำลองอัตโนมัติ', 'danger');
+        return;
+      }
+      const app = appById(record.app);
+      state.records.unshift(record);
+      persist();
+      renderAll();
+      if (state.settings.notify) toast('มีแจ้งเตือนใหม่ — ' + app.name + ' · ' + record.email, 'info');
+    }, AUTO_INTERVAL);
+  }
+
+  function stopAuto(){
+    if (state.autoTimer) {
+      clearInterval(state.autoTimer);
+      state.autoTimer = null;
+    }
+  }
+
+  function setAuto(enabled){
+    if (enabled) {
+      const scoped = state.emailFilter !== 'all' ? accountByEmail(state.emailFilter) : null;
+      if (scoped && scoped.protected === false) {
+        toast('อีเมลที่กำลังดูอยู่ปิดการป้องกัน กรุณาเปิดก่อน', 'danger');
+        return;
+      }
+      if (!protectedAccounts().length) {
+        toast(state.accounts.length ? 'อีเมลทั้งหมดปิดการป้องกันอยู่ กรุณาเปิดก่อน' : 'กรุณาเพิ่มอีเมลที่ป้องกันก่อนเปิดการจำลอง', 'danger');
+        setView('emails');
+        if (!state.accounts.length) openEmailModal();
+        return;
+      }
+    }
+    state.settings.auto = enabled;
+    persist();
+    renderSettings();
+    if (enabled) {
+      startAuto();
+      toast('เปิดการสร้างแจ้งเตือนอัตโนมัติแล้ว ทุก 20 วินาที', 'info');
+    } else {
+      stopAuto();
+      toast('ปิดการสร้างแจ้งเตือนอัตโนมัติแล้ว', 'info');
+    }
+  }
+
+  function setNotify(enabled){
+    state.settings.notify = enabled;
+    persist();
+    renderSettings();
+  }
+
+  /* ---------- data actions ---------- */
+  function resetDemo(){
+    askConfirm({
+      title:'รีเซ็ตข้อมูลตัวอย่าง?',
+      text:'รายการที่คุณเพิ่มหรือยืนยันไว้จะถูกแทนที่ด้วยข้อมูลตั้งต้น 35 รายการ',
+      okText:'รีเซ็ต',
+      tone:'normal'
+    }).then(function(ok){
+      if (!ok) return;
+      state.accounts = buildDefaultAccounts();
+      state.emailFilter = 'all';
+      state.records = buildSeed();
+      state.filter = 'all';
+      state.appFilter = 'all';
+      state.search = '';
+      $('historySearch').value = '';
+      state.historyLimit = 10;
+      syncAccountApps();
+      fillEmailSelect();
+      applyDefaultForm();
+      persist();
+      renderAll();
+      toast('รีเซ็ตข้อมูลตัวอย่างเรียบร้อยแล้ว', 'success');
+    });
+  }
+
+  function clearData(){
+    askConfirm({
+      title:'ล้างข้อมูลทั้งหมด?',
+      text:'แจ้งเตือนทุกใบจะถูกลบถาวรจากเบราว์เซอร์นี้ และไม่สามารถกู้คืนได้',
+      okText:'ล้างข้อมูล',
+      tone:'danger'
+    }).then(function(ok){
+      if (!ok) return;
+      state.records = [];
+      state.emailFilter = 'all';
+      state.filter = 'all';
+      state.appFilter = 'all';
+      state.search = '';
+      $('historySearch').value = '';
+      state.historyLimit = 10;
+      persist();
+      renderAll();
+      toast('ล้างข้อมูลทั้งหมดแล้ว', 'danger');
+    });
+  }
+
+  function exportCsv(){
+    const rows = filteredHistory();
+    if (!rows.length) {
+      toast('ไม่มีรายการให้ส่งออกตามตัวกรองปัจจุบัน', 'danger');
+      return;
+    }
+    function cell(value){
+      return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+    }
+    const header = ['เวลา','ชื่อบัญชี','อีเมล','แอป','อุปกรณ์','เบราว์เซอร์/แอป','สถานที่','ไอพี','วิธีเข้าสู่ระบบ','สถานะ','ผู้ตรวจสอบ','เวลาตรวจสอบ','เหตุผล'];
+    const lines = [header.map(cell).join(',')];
+    rows.forEach(function(r){
+      lines.push([
+        new Date(r.time).toLocaleString('th-TH'),
+        r.name, r.email, appById(r.app).name, r.device, r.browser, r.location, r.ip, r.method,
+        statusMeta(r.status).label, r.decidedBy || '',
+        r.decidedAt ? new Date(r.decidedAt).toLocaleString('th-TH') : '',
+        r.denyReason || ''
+      ].map(cell).join(','));
+    });
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'loginwatch-alerts-' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    toast('ส่งออก ' + rows.length + ' รายการเป็น CSV แล้ว', 'success');
+  }
+
+  /* ---------- bind ---------- */
+  function bind(){
+    $('loginForm').addEventListener('submit', handleLoginSubmit);
+    qsa('[data-fill]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if (btn.dataset.fill === 'user') {
+          $('loginUser').value = 'admin';
+          $('loginPass').focus();
+        } else {
+          $('loginPass').value = '1234';
+          $('loginUser').focus();
+        }
+        showLoginError(false);
+      });
+    });
+    $('quickDemo').addEventListener('click', function(){
+      $('loginUser').value = 'admin';
+      $('loginPass').value = '1234';
+      if (typeof $('loginForm').requestSubmit === 'function') $('loginForm').requestSubmit();
+      else $('loginForm').dispatchEvent(new Event('submit', {cancelable:true, bubbles:true}));
+    });
+    $('togglePass').addEventListener('click', function(){
+      const input = $('loginPass');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      $('togglePass').innerHTML = ICON(show ? 'eye-off' : 'eye');
+      $('togglePass').setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+      input.focus();
+    });
+    $('loginUser').addEventListener('input', function(){ showLoginError(false); });
+    $('loginPass').addEventListener('input', function(){ showLoginError(false); });
+
+    qsa('.nav-item[data-view]').forEach(function(btn){
+      btn.addEventListener('click', function(){ setView(btn.dataset.view); });
+    });
+    $('menuBtn').addEventListener('click', openSidebar);
+    $('sidebarBackdrop').addEventListener('click', closeSidebar);
+
+    $('notifBtn').addEventListener('click', function(event){
+      event.stopPropagation();
+      toggleNotif();
+    });
+
+    $('overlay').addEventListener('click', closeDrawer);
+    $('closeDrawer').addEventListener('click', closeDrawer);
+    $('randomizeBtn').addEventListener('click', randomizeForm);
+    $('injectForm').addEventListener('submit', submitInject);
+    $('fakeEmail').addEventListener('change', function(event){
+      const account = accountByEmail(event.target.value);
+      if (account) $('fakeName').value = account.name;
+      syncFakeAppOptions();
+    });
+
+    $('emailScope').addEventListener('change', function(event){
+      state.emailFilter = event.target.value;
+      renderAll();
+    });
+    $('closeEmail').addEventListener('click', closeEmailModal);
+    $('cancelEmail').addEventListener('click', closeEmailModal);
+    $('emailForm').addEventListener('submit', submitEmailForm);
+    $('emailModal').addEventListener('click', function(event){
+      if (event.target === $('emailModal')) closeEmailModal();
+    });
+    $('showCustomApp').addEventListener('click', function(){
+      $('customAppForm').classList.remove('hidden');
+      $('customAppName').focus();
+    });
+    $('cancelCustomApp').addEventListener('click', function(){
+      $('customAppForm').classList.add('hidden');
+      $('customAppName').value = '';
+      $('customAppDomain').value = '';
+    });
+    $('saveCustomApp').addEventListener('click', addCustomApp);
+    ['customAppName','customAppDomain'].forEach(function(id){
+      $(id).addEventListener('keydown', function(event){
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          addCustomApp();
+        }
+      });
+    });
+
+    $('approveAll').addEventListener('click', approveAll);
+    $('rejectAll').addEventListener('click', rejectAll);
+    $('closeDeny').addEventListener('click', closeDeny);
+    $('cancelDeny').addEventListener('click', closeDeny);
+    $('denyForm').addEventListener('submit', submitDeny);
+    $('denyModal').addEventListener('click', function(event){
+      if (event.target === $('denyModal')) closeDeny();
+    });
+
+    $('confirmCancel').addEventListener('click', function(){ finishConfirm(false); });
+    $('confirmOk').addEventListener('click', function(){ finishConfirm(true); });
+    $('confirmModal').addEventListener('click', function(event){
+      if (event.target === $('confirmModal')) finishConfirm(false);
+    });
+
+    qsa('.filter-chip').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        state.filter = btn.dataset.filter;
+        state.historyLimit = 10;
+        renderHistory();
+      });
+    });
+    $('appFilter').addEventListener('change', function(event){
+      state.appFilter = event.target.value;
+      state.historyLimit = 10;
+      renderHistory();
+    });
+    $('historySearch').addEventListener('input', function(event){
+      state.search = event.target.value;
+      state.historyLimit = 10;
+      renderHistory();
+    });
+    $('loadMore').addEventListener('click', function(){
+      state.historyLimit += 10;
+      renderHistory();
+    });
+    $('exportCsv').addEventListener('click', exportCsv);
+
+    $('autoToggle').addEventListener('click', function(){ setAuto(!state.settings.auto); });
+    $('notifyToggle').addEventListener('click', function(){ setNotify(!state.settings.notify); });
+
+    document.addEventListener('click', function(event){
+      const target = event.target.closest('[data-action]');
+      if (!target || target.disabled) return;
+      const action = target.dataset.action;
+      const id = target.dataset.id;
+      if (action === 'approve') approveOne(id);
+      else if (action === 'deny') openDeny(id);
+      else if (action === 'reopen') reopenOne(id);
+      else if (action === 'go-pending') { closeNotif(); setView('pending'); }
+      else if (action === 'go-history') { closeNotif(); setView('history'); }
+      else if (action === 'inject') openDrawer();
+      else if (action === 'logout') leaveApp();
+      else if (action === 'reset-demo') resetDemo();
+      else if (action === 'clear-data') clearData();
+      else if (action === 'manage-emails') setView('emails');
+      else if (action === 'add-email') openEmailModal();
+      else if (action === 'delete-email') deleteEmail(target.dataset.email);
+      else if (action === 'toggle-protection') toggleProtection(target.dataset.email);
+      else if (action === 'scope-email') {
+        state.emailFilter = target.dataset.email;
+        setView('overview');
+      }
+      else if (action === 'filter-app') {
+        state.appFilter = target.dataset.app;
+        state.filter = 'all';
+        state.historyLimit = 10;
+        setView('history');
+      }
+    });
+
+    document.addEventListener('click', function(event){
+      if (!event.target.closest('.notif-wrap')) closeNotif();
+    });
+
+    document.addEventListener('keydown', function(event){
+      if (event.key !== 'Escape') return;
+      if ($('injectDrawer').classList.contains('open')) { closeDrawer(); return; }
+      if ($('denyModal').classList.contains('open')) { closeDeny(); return; }
+      if ($('emailModal').classList.contains('open')) { closeEmailModal(); return; }
+      if ($('confirmModal').classList.contains('open')) { finishConfirm(false); return; }
+      if (!$('notifPanel').classList.contains('hidden')) { closeNotif(); return; }
+      closeSidebar();
+    });
+
+    window.addEventListener('resize', function(){
+      if (window.innerWidth > 1024) closeSidebar();
+    });
+  }
+
+  /* ---------- init ---------- */
+  function init(){
+    hydrate();
+    fillApps();
+    fillAccountAppPicker();
+    if ($('previewAppIcon')) $('previewAppIcon').innerHTML = appLogoMarkup('gmail');
+    fillSelect('fakeDevice', DEVICES);
+    fillSelect('fakeBrowser', BROWSERS);
+    fillSelect('fakeLocation', LOCATIONS);
+    fillSelect('fakeMethod', METHODS);
+    fillEmailSelect();
+    applyDefaultForm();
+    bind();
+    tickClock();
+    state.clockTimer = setInterval(tickClock, 1000);
+
+    let authed = false;
+    try { authed = sessionStorage.getItem(AUTH_KEY) === '1'; } catch (err) { authed = false; }
+    if (authed) {
+      enterApp(false);
+    } else {
+      setTimeout(function(){ $('loginUser').focus(); }, 120);
+    }
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>
